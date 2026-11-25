@@ -19,7 +19,7 @@ Tick items off and tell Claude what you found so `STATUS.md` stays current. PDF 
 ## 0 · Not working now (found in the studies of 2026-11-19)
 Files: `tests/*_20261119_112556_*` (walking 1.7 m/s, 100 N), `tests/*_20261119_120754_*` (running 3.33 m/s, 150 N); kff 5.5, baseline 5 N.
 - [x] ~~🔴 **Running: steps detected wrong.** Measured stride 325–347 ms, real ≈ 704 ms: steps counted ≈ 2×, pulls 65 ms after touch-down instead of ≈ 141 ms (20 % of the cycle), "right" also fired on left-foot landings. Causes: runner on / across the right belt (both plates > 300 N 19 % of the time, impossible in running), impact bounce (73 contacts < 60 ms on the left plate), thresholds left at 100 / 25 N (plate noise 28–37 N). Fix: one foot per belt (tape line) `lab` + ignore contacts < 60 ms, pause after each touch-down, running thresholds from body weight `Claude`~~ → fixed with the summed belts (D57, 2026-11-23)
-- [ ] 🔴 **Start allowed with an implausible gait pattern:** the mode check flagged the running stride, the block started anyway. Fix: refuse Start (or explicit "use anyway") · `Claude`
+- [x] ~~🔴 **Start allowed with an implausible gait pattern:** the mode check flagged the running stride, the block started anyway. Fix: refuse Start (or explicit "use anyway")~~ → done 2026-11-25 (D61, U32): Start refused, or 'use anyway' (logged)
 - [ ] 🔴 **Pulls never reach the asked force:** the motor command is at maximum (DAC 4095) for 130–180 ms in all 24 pulls. 100 N → 58–91 N net, 150 N → 58–90 N net; single towers at most B 56–74, C 49–98, A 82–96, D ≤ 111 N. Limit = driver current at full scale (ESCON 3.3 V = 9.9 A, `knowledge/control.md`), not kff. The saved amplitude (100 / 150 N) is not what the person felt: analyse the measured rope force. Fix: warn in BumpemSetUp above the deliverable force `Claude`; more current needs the ESCON scaling changed `supervisor` (technician; motor / driver limits first)
 - [ ] 🟠 **Participant ID was a first name** ("Carlo" in the events file and every file name). Fix: ID must contain a digit (e.g. S014) `Claude`; keep those files out of git
 - [ ] 🟠 **Pulls 20–25 ms late** (System delay 0). Walking: enter **25 ms** at Start `lab`. Running value unusable until the step detection works
@@ -64,7 +64,7 @@ Studies with a person already ran on 2026-11-19 (100 N walking, 150 N running) *
 
 ## 3 · Software (`Claude`, no lab needed)
 - [x] Running step detection: summed belts, side from the weight shift (D57, 2026-11-23; replay stride 701 / 700 ms)
-- [ ] 🔴 Refuse Start when the gait pattern is implausible (or explicit "use anyway", logged)
+- [x] Refuse Start when the gait pattern is implausible, or "use anyway", logged (D61, U32, 2026-11-25)
 - [ ] 🟠 BumpemSetUp: warn when a block asks more than the towers deliver (≈ 60–90 N now)
 - [ ] 🟠 Participant ID must contain a digit
 - [ ] 🟢 Log foot strikes in the warm-up; delay report fixes (section 0); Windows timer check

@@ -159,7 +159,7 @@ def test_server_study_with_simulated_board_and_plates(tmp_path):
     from bumpem.server import create_app
     with TestClient(create_app(log_dir=str(tmp_path))) as c:
         api = "/api/v1"
-        body = {"subject": {"subject_id": "S1", "study_name": "Knee study", "mass_kg": 30},
+        body = {"subject": {"subject_id": "S1", "study_name": "Knee study", "mass_kg": 30, "mode": "running"},   # the simulator runs
                 "blocks": [block(n_perturbations=2, interval_min_steps=1, interval_max_steps=1)]}
         assert c.post(f"{api}/study", json=body).status_code == 409          # no Vicon yet
         assert c.post(f"{api}/connect", json={"port": "sim"}).status_code == 200
@@ -348,6 +348,23 @@ def test_mode_plausibility_message():
     r.ready()
     assert r.st.state == "ready" and "does not look like walking" in r.st.message
     assert r.st.gait["detector"] == "plates" and r.st.gait["left"]["td_n"] == 20   # walking: per plate
+    assert len(r.st.gait["implausible"]) == 2
+
+
+def test_start_refused_on_implausible_gait_unless_used_anyway():
+    """D61: a running gait pattern for a walking subject blocks Start; 'use anyway' starts it and logs the reasons."""
+    r = Run(Protocol(subject={"mass_kg": 80, "mode": "walking"}, blocks=[block()]))
+    r.ready()
+    with pytest.raises(RuntimeError, match="does not look like walking"):
+        r.st.start()
+    assert r.st.state == "ready"
+    r.st.start(use_anyway=True)
+    assert r.st.state == "running"
+    row = [d for k, d in r.rows if k == "STUDY" and "start" in d][-1]
+    assert len(row["gait_override"]) == 2
+    r = Run(protocol())                                                    # plausible: nothing to override
+    r.ready(); r.st.start()
+    assert r.st.gait["implausible"] == [] and [d for k, d in r.rows if k == "STUDY" and "start" in d][-1]["gait_override"] is None
 
 
 def _run_belts(steps, blip_at=None):

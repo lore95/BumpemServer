@@ -112,6 +112,7 @@ class GaitBody(BaseModel):
 
 class StudyStartBody(BaseModel):
     latency_ms: float = Field(0, ge=0, le=1000, description="Plates → board → rope delay, subtracted from the pulse delay")
+    use_anyway: bool = Field(False, description="Start although the gait pattern does not look like the subject's mode (D61)")
 
 
 class PerturbationBody(BaseModel):
@@ -1098,8 +1099,9 @@ def create_app(wd_ms: int = 1000, board: str | None = None, ui_dir: str | None =
             raise ApiError("board_rejected", 409, f"board is {b.last.state if b.last else None}: Arm first")
         if hub.log is None:                       # a block without data is lost (2026-11-16: Stop rec before Start)
             raise ApiError("board_rejected", 409, "not recording: start the recording first (BumpemActivation does it at Start)")
+        body = body or StudyStartBody()
         try:
-            i = st.check_start()
+            i = st.check_start(body.use_anyway)
         except RuntimeError as e:
             raise ApiError("board_rejected", 409, str(e)) from None
         sync = hub.sync_info()                    # handshake: every clock on the station PC's (D49)
@@ -1125,7 +1127,7 @@ def create_app(wd_ms: int = 1000, board: str | None = None, ui_dir: str | None =
                 raise ApiError("board_rejected", 409, f"block {i + 1}: {max(amps.values()):.1f} N on one rope is above "
                                f"Max force − baseline ({limit:g} N)")
         try:
-            st.start((body or StudyStartBody()).latency_ms)
+            st.start(body.latency_ms, body.use_anyway)
         except RuntimeError as e:
             raise ApiError("board_rejected", 409, str(e)) from None
         return st.status()

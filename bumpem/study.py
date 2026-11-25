@@ -193,14 +193,19 @@ class Study:
             return min(self.block_i + 1, len(self.p.blocks) - 1)
         return self.block_i
 
-    def check_start(self) -> int:
-        """Block index Start would run; RuntimeError with the reason when it cannot."""
+    def check_start(self, use_anyway: bool = False) -> int:
+        """Block index Start would run; RuntimeError with the reason when it cannot. An implausible gait pattern
+        (wrong mode, speed or plates) is refused unless `use_anyway` (D61)."""
         with self._lock:
             if self.state in ("running", "gait", "finished"):
                 raise RuntimeError(f"study is {self.state}")
             n = self._next()
             if not n["gait_ok"]:
                 raise RuntimeError(f"record the gait pattern at {n['next_speed_ms']:g} m/s first (block {n['next_block']})")
+            bad = self.gait.get("implausible")
+            if bad and not use_anyway:
+                raise RuntimeError("the gait pattern does not look like " + self.p.subject.mode + ": " + "; ".join(bad)
+                                   + ". Record it again, or tick 'Use this gait pattern anyway' (logged)")
             i = n["next_block"] - 1
             msg = self.fit_check(i, resume=self.state == "stopped" and i == self.block_i)
             if msg:
@@ -243,9 +248,10 @@ class Study:
                 f"the block is {b.duration_s:g} s: at most {k} fit. Make the block longer or use fewer perturbations "
                 "in BumpemSetUp")
 
-    def start(self, latency_ms: float = 0.0) -> None:
+    def start(self, latency_ms: float = 0.0, use_anyway: bool = False) -> None:
         with self._lock:
-            i = self.check_start()
+            i = self.check_start(use_anyway)
+            override = self.gait.get("implausible") or None
             self.latency_ms = latency_ms
             resume = self.state == "stopped" and i == self.block_i and self.seq
             if not resume:
@@ -263,7 +269,11 @@ class Study:
             self._new_target()
             self._log("STUDY", {"start": self.block_i + 1, "resume": bool(resume), "label": self.block.label,
                                 "amplitude_n": self.amplitude_n(), "latency_ms": latency_ms, "pattern": self.block.pattern,
-                                "sequence": self.seq[self.done:], "gaps": self.gaps[self.done:] if self.gaps else None})
+                                "sequence": self.seq[self.done:], "gaps": self.gaps[self.done:] if self.gaps else None,
+                                "gait_override": override})
+            if override:
+                self._report("warn", f"block {self.block_i + 1} started with an implausible gait pattern (used anyway): "
+                             + "; ".join(override))
         self._changed()
 
     def stop(self, reason: str = "stopped by the operator") -> None:
@@ -425,16 +435,18 @@ class Study:
                     if self._run is None:
                         self._walk.set_thresholds(side, res[side]["td_n"], res[side]["fo_n"])
                 self.gait = res
-                notes = [f"low thresholds unstable on {', '.join(unstable)} (extra or missed touch-downs): "
-                         "100 / 25 N kept there"] if unstable else []
                 mode = self.p.subject.mode
                 lim = MODE_LIMITS[mode]
+                res["implausible"] = []                # Start refuses these unless used anyway (D61)
                 for side in SIDES:
                     st, ct = res[side]["stride_ms"] / 1000, res[side]["stance_ms"] / 1000
                     if not (lim["stride"][0] <= st <= lim["stride"][1] and lim["contact"][0] <= ct <= lim["contact"][1]):
-                        notes.append(f"{side}: stride {st:.2f} s, contact {ct:.2f} s does not look like {mode} "
-                                     f"(stride {lim['stride'][0]}–{lim['stride'][1]} s, contact {lim['contact'][0]}–"
-                                     f"{lim['contact'][1]} s): mode, speed or plates right?")
+                        res["implausible"].append(
+                            f"{side}: stride {st:.2f} s, contact {ct:.2f} s does not look like {mode} "
+                            f"(stride {lim['stride'][0]}–{lim['stride'][1]} s, contact {lim['contact'][0]}–"
+                            f"{lim['contact'][1]} s): mode, speed or plates right?")
+                notes = ([f"low thresholds unstable on {', '.join(unstable)} (extra or missed touch-downs): "
+                          "100 / 25 N kept there"] if unstable else []) + res["implausible"]
                 self.message = "; ".join(notes) or None
                 if notes:
                     self._report("warn", "gait pattern: " + self.message)
