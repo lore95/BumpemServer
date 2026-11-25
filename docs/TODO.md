@@ -44,9 +44,9 @@ Studies with a person already ran on 2026-11-19 (100 N walking, 150 N running) *
 - [ ] 🔴 **Tower B chopper → ESCON cable:** 1.5 mm² fine-stranded + insulated ferrules instead of the 14 AWG wire · `lab` `parts` · status?
 
 ## 2 · Next lab visit
-- [ ] 🟢 Install `BumpemUpdate_2026-11-25_1042` (20 A control values and 75 N cap, D55, D56; running steps on the summed belts, D57; gait check page, D58; walking steps across the middle, D60; field help popups, U30; replaces all earlier updates): `update.bat` → `start_server.bat` → Firefox Ctrl + Shift + R · `lab`
-- [ ] 🟠 `apply_calibration.bat` (gains above), then max force 196 N / fault 200 N → Apply → **Save as default** · `lab`
-- [ ] 🟠 **Zero the plates in Nexus** before each session (look only in D-Flow) · `lab`
+- [x] ~~Install `BumpemUpdate_2026-11-25_1042`~~ → installed on the lab PC 2026-11-25 (user). The refuse-Start change (D61, U32) came after it: next update
+- [x] ~~`apply_calibration.bat`, max force 196 N / fault 200 N, Save as default~~ → done 2026-11-25 (user)
+- [ ] 🟠 **Zero the plates in Nexus** before each session (look only in D-Flow) · `lab` · last done 2026-11-25 (user)
 - [ ] 🟠 **After any rope change: rope wound neatly on every drum** (side by side, no crossing turns): a badly wound rope catches and releases, the tower then jumps 0–15 N while holding (C, 2026-11-20) · `lab`
 - [ ] 🟠 **Zero sensors** with the ropes on and slack → Save as default (after any rope / sensor change) · `lab`
 - [ ] 🟠 **Rope paths B and C:** power off, pull each rope by hand vs A / D; B's drum bolts, B's shaft at the collar (worn, 2026-10-29) · `lab`
