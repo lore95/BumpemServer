@@ -428,3 +428,24 @@ def test_reliable_force_warning(sim):
     time.sleep(0.4)                                                         # one pulse at a time
     r = sim.post("/api/v1/pulse", json={"amps": {"C": 60}, "delay_ms": 0, "rise_ms": 0, "dur_ms": 100, "fall_ms": 0})
     assert r.status_code == 200 and r.json()["warning"].startswith("60 N on rope C is above 50 N")
+
+
+def test_control_check_blocks_arm_on_firmware_defaults():
+    """D62: i_full ≠ 20 or kff > 2 on a real board → /sync control.problems and Arm refused; the simulator only warns."""
+    app = create_app(settings="")
+    with TestClient(app) as c:
+        hub = app.state.hub
+        c.post("/api/v1/connect", json={"port": "sim"})
+        c.patch("/api/v1/params", json={"arm_ms": 0})                       # sim defaults: kff 7.5, i_full 30
+        ctl = c.get("/api/v1/sync").json()["control"]
+        assert ctl["ok"] and len(ctl["warnings"]) == 2 and ctl["values"]["kff"] == 7.5
+        hub.port = "COM9"                                                     # as a real board
+        r = c.post("/api/v1/arm")
+        assert r.status_code == 409 and err(r) == "board_rejected"
+        assert "i_full 30" in r.json()["error"]["message"] and "kff 7.5" in r.json()["error"]["message"]
+        assert not c.get("/api/v1/sync").json()["control"]["ok"]
+        c.patch("/api/v1/params", json={"i_full": 20, "kff": 0.9})
+        assert c.post("/api/v1/arm").status_code == 200
+        assert c.get("/api/v1/sync").json()["control"]["ok"]
+        hub.port = "sim"
+        c.post("/api/v1/release")

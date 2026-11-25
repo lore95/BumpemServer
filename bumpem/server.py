@@ -39,6 +39,9 @@ SERVER_VERSION = "0.6.0"
 MODES = ("production", "testing")
 LOST_S, RETRY_S = 2.0, 5.0          # target not heard from this long = lost; retry period (D49)
 SYNC_LIMITS = {"board": 2.0, "vicon": 5.0}   # max clock jitter, ms, for the study handshake
+ESCON_I_FULL = 20.0     # A at the DAC's 3.3 V: all four ESCONs since 2026-11-20 (escon/README.md, D55)
+KFF_MAX = 2.0           # above: firmware-default strength on the 20 A range (kff 7.5 / i_full 30 ≈ 4× too strong, D62)
+CONTROL_KEYS = ("i_full", "kff", "kp_track", "kp_pulse", "kd_track", "kd_pulse", "fmax_n")
 TEST_PARAMS = {"kp_track": 0, "kd_track": 0, "kp_pulse": 0, "kd_pulse": 0, "kff": 2, "baseline_n": 0, "arm_ms": 0}   # open loop, no hold tension
 RELIABLE_N = 50.0     # largest pull per rope the towers reach without slipping (docs/tower-limits.md, D56): above it, a warning
 
@@ -161,6 +164,8 @@ class Hub:
         self.modules_pending = False  # True while the board was not DISARMED when the channels had to be set
         self._last_t_ms: int | None = None   # board uptime of the last telemetry: a jump back = board restarted
         self.board_restarts = 0              # restarts seen since the server started (handled)
+        self._control: dict[str, Any] | None = None   # last control check (D62) and when (monotonic)
+        self._control_t = 0.0
         self.board: Board | None = None
         self.port: str | None = None
         self.next_pulse_id = 1
@@ -197,6 +202,7 @@ class Hub:
         board.add_listener(self._dispatch)
         self.board, self.port = board, port
         self.settings_applied, self.settings_pending, self.settings_message = False, False, None
+        self._control = None
         self.apply_modules()
         self.apply_settings()
         if port != "sim" and self.wd_ms > 0:   # firmware aborts a pending pulse if the server dies
@@ -281,6 +287,36 @@ class Hub:
         t = board.last.t_ms if board.last else 0
         self._publish({"type": "event", "t_ms": t, "kind": "RESTART", "args": [how]}, ("event", t, "RESTART", how))
         self.board_restarts += 1
+
+    def control_check(self, fresh: bool = False) -> dict[str, Any] | None:
+        """The board's control values against the ESCON range and the saved file (D62); read at most every 5 s unless
+        `fresh`. Problems block Arm (real board only), warnings are shown."""
+        board = self.board
+        if board is None:
+            return None
+        if fresh or self._control is None or time.monotonic() - self._control_t > 5:
+            try:
+                p = board.get()
+            except (BoardError, OSError):
+                return self._control
+            problems, warnings = [], []
+            if abs(float(p.get("i_full", 0)) - ESCON_I_FULL) > 1e-6:
+                problems.append(f"i_full {p.get('i_full'):g} A on the board, the ESCONs give {ESCON_I_FULL:g} A at full scale")
+            if float(p.get("kff", 0)) > KFF_MAX:
+                problems.append(f"kff {p.get('kff'):g} on the board, more than {KFF_MAX:g} (0.9 is tuned for the 20 A range)")
+            if problems:
+                problems.append("the board looks like it is on firmware defaults: Disconnect and Connect (writes the saved "
+                                "settings), or set the values and Save as default")
+            saved = ((self.read_settings() or {}).get("params") or {})
+            for k in CONTROL_KEYS:
+                if k in saved and k in p and abs(float(p[k]) - float(saved[k])) > 1e-6:
+                    warnings.append(f"{k} {p[k]:g} on the board, {saved[k]:g} saved (Save as default if it is meant)")
+            if self.port == "sim":                          # no ESCON behind the simulator
+                problems, warnings = [], [x for x in problems if not x.startswith("the board looks")] + warnings
+            self._control = {"ok": not problems, "problems": problems, "warnings": warnings,
+                             "values": {k: p.get(k) for k in CONTROL_KEYS}}
+            self._control_t = time.monotonic()
+        return self._control
 
     def settings_info(self) -> dict[str, Any]:
         saved = self.read_settings()
@@ -544,6 +580,7 @@ class Hub:
                                                else "clock not measured yet (3 s of data needed)"))
             out[name] = {"target": target, "connected": conn, "message": msg, "clock": c}
         out["in_sync"], out["problems"] = not problems, problems
+        out["control"] = self.control_check()
         return out
 
     def broadcast(self, item: dict) -> None:
@@ -560,6 +597,7 @@ class Hub:
     def _disconnect(self) -> None:
         self.log_stop()
         board, self.board, self.port = self.board, None, None
+        self._control = None
         self._ping_stop.set()
         if board is not None:
             board.close()
@@ -884,6 +922,9 @@ def create_app(wd_ms: int = 1000, board: str | None = None, ui_dir: str | None =
     @app.post("/api/v1/arm")
     def arm():
         only("production")
+        c = hub.control_check(fresh=True) if hub.need() else None
+        if c and not c["ok"]:
+            raise ApiError("board_rejected", 409, "not armed: " + "; ".join(c["problems"]))
         hub.call(hub.need().arm)
         return {}
 

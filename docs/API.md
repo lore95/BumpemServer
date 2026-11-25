@@ -60,10 +60,13 @@ The station PC's clock is the reference: `pc_s` = seconds since the server start
            "clock": {"ok": true, "drift_ppm": 18.2, "jitter_ms": 0.4, "late_ms": 0.9, "span_s": 60.0, "age_ms": 7}},
  "vicon": {"target": "192.168.1.60:801", "connected": true, "message": null,
            "clock": {"ok": true, "drift_ppm": -3.1, "jitter_ms": 0.8, "late_ms": 2.5, "span_s": 60.0, "age_ms": 9, "lost_frames": 0}},
- "in_sync": true, "problems": []}
+ "in_sync": true, "problems": [],
+ "control": {"ok": true, "problems": [], "warnings": [],
+             "values": {"i_full": 20.0, "kff": 0.9, "kp_track": 0.08, "kp_pulse": 0.08, "kd_track": 0.2, "kd_pulse": 0.2, "fmax_n": 79.0}}}
 ```
 - `message`: why a target is not connected (last error, or how it was lost), else null. `clock` null until 3 s of data. `late_ms`: 95th percentile of how much later than the fitted line samples arrive (transport jitter). `age_ms`: since the last sample. `lost_frames`: Vicon frames missing in the last 60 s.
 - `in_sync`: both clocks `ok`: span ≥ 5 s, jitter ≤ 2 ms (board) / 5 ms (Vicon), age ≤ 200 ms, no Vicon frame lost in the last 10 s. `problems`: the reasons when not.
+- `control` (D62): the board's control values, read at most every 5 s (null: no board, or not read yet). `problems` (→ `ok` false): `i_full` ≠ 20 (the ESCONs give 20 A at the DAC's full scale since 2026-11-20) or `kff` > 2: firmware-default strength, about 4× too strong; **`POST /arm` answers 409 `board_rejected` with them** (read fresh at Arm). `warnings`: a value differs from the saved settings file (Save as default if it is meant). On the simulator (`sim`) the problems are only warnings.
 - **Handshake:** `POST /study/start` runs this check first and answers 409 `board_rejected` with the `problems` when not in sync; the result is written to the events file (`SYNC` row, the object above). The study's gait-phase delay uses the Vicon mapping (time since the touch-down sample on the PC clock).
 
 ### Board state and parameters
@@ -158,7 +161,7 @@ The server, in one call: saves the parameters → open loop (gains 0, `kff` 2), 
 ### Actions
 | Method | Path | Body | Status |
 |---|---|---|---|
-| POST | `/api/v1/arm` | | board |
+| POST | `/api/v1/arm` | | board; 409 `board_rejected` when the control check fails (`/sync` `control.problems`, D62) |
 | POST | `/api/v1/abort` | | board |
 | POST | `/api/v1/release` | `{"ms": 1000}` | board |
 | POST | `/api/v1/estop` | | board |
