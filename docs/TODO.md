@@ -68,7 +68,6 @@ Studies with a person already ran on 2026-11-19 (100 N walking, 150 N running) *
 - [ ] 🟠 BumpemSetUp: warn when a block asks more than the towers deliver (≈ 60–90 N now)
 - [ ] 🟠 Participant ID must contain a digit
 - [ ] 🟢 Log foot strikes in the warm-up; delay report fixes (section 0); Windows timer check
-- [ ] 🟢 Lab-week guide PDF still names an older update
 - [ ] 🟢 `git push` BumpemServer and BumpemUI (user runs `git -C … push`) · `Mac`
 - [ ] 🟢 `scripts/open_loop_test.sh`: finish your uncommitted edit, then commit · `Mac`
 - [ ] 🟢 Decide: firmware oversampling (D39), firmware boots with `ch_D = 1` (`PROTOCOL.md` first, re-flash)
