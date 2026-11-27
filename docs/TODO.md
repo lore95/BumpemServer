@@ -1,114 +1,181 @@
 # To do
 
-Ordered by **urgency**: each section must be done before the one below it matters. Rewritten 2026-11-19 after the first walking and running studies.
-Tick items off and tell Claude what you found so `STATUS.md` stays current. PDF of this file: `scripts/todo_pdf.sh` → `docs/todo.pdf`.
+Ordered by **urgency**: finish a section before the one below it matters. Rewritten 2026-11-27 with step-by-step instructions.
+Each item: what and why, the steps, and **Done when**. Tick items off and tell Claude what you found, so `STATUS.md` stays current. PDF of this file: `scripts/todo_pdf.sh` → `docs/todo.pdf`.
 
 **Danger:** 🔴 injury or burnt hardware if skipped / done wrong · 🟠 damaged electronics or misleading data · 🟡 small data error · 🟢 low.
 **Needs:** `lab` (at the treadmill) · `subject` (a person on the treadmill) · `parts` · `electrician` / `supervisor` · `Mac` (no lab) · `Claude`.
-**status?** = no result recorded since the item was written: tell Claude whether it is done.
+**status?** = no result recorded yet: tell Claude whether it is done.
 
 ---
 
-## Works now (2026-11-19)
-- **Carrier board** (JLC, plated): soldered, DAC in sockets underneath (D52), Teensy finds it at power-up, all 4 module cables plugged in.
-- **Lab PC:** server on COM3 + Vicon `192.168.1.60:801`, clocks in sync (Teensy ±0.3 ms, Vicon ±0.4 ms), no lost frames.
-- **All four towers pull.** Send → rope force rising ≈ 36 ms (delay test 2026-11-18; thesis 36 ms).
-- **Walking study:** stride 949–968 ms, contact ≈ 560 ms, pulls at 33 % of the cycle as set, the pattern's step gaps followed exactly.
-- **Delay test page** (pulls A → B → C → D, report with plates-vs-board timing) and **session zip** + **Import saved study** (update `BumpemUpdate_2026-11-19_1558`, built, not installed yet).
+## Works now (2026-11-27)
+- **Lab PC:** `BumpemUpdate_2026-11-25_1042` installed; calibration applied and saved; Vicon `192.168.1.60:801`, clocks in sync.
+- **All four towers pull** on the 20 A range (kff 0.9, kp 0.08, kd 0.2); limits until the steel shafts: A, B, D ≤ 50 N, C ≤ 20 N (`docs/tower-limits.pdf`).
+- **Walking study** worked on 2026-11-19 (stride ≈ 950 ms, pulls at the set phase); running step detection fixed on the summed belts (D57).
+- **Done on the Mac, not yet on the lab PC (next update):** walking steps across the middle (D60), Start refused on an odd gait pattern (D61), automatic kff / `i_full` check (D62), empty-plate check (D63), session zips in `BumpemLab\Sessions` (D64), step-by-step pages (U35–U37).
 
-## 0 · Not working now (found in the studies of 2026-11-19)
-Files: `tests/*_20261119_112556_*` (walking 1.7 m/s, 100 N), `tests/*_20261119_120754_*` (running 3.33 m/s, 150 N); kff 5.5, baseline 5 N.
-- [x] ~~🔴 **Running: steps detected wrong.** Measured stride 325–347 ms, real ≈ 704 ms: steps counted ≈ 2×, pulls 65 ms after touch-down instead of ≈ 141 ms (20 % of the cycle), "right" also fired on left-foot landings. Causes: runner on / across the right belt (both plates > 300 N 19 % of the time, impossible in running), impact bounce (73 contacts < 60 ms on the left plate), thresholds left at 100 / 25 N (plate noise 28–37 N). Fix: one foot per belt (tape line) `lab` + ignore contacts < 60 ms, pause after each touch-down, running thresholds from body weight `Claude`~~ → fixed with the summed belts (D57, 2026-11-23)
-- [x] ~~🔴 **Start allowed with an implausible gait pattern:** the mode check flagged the running stride, the block started anyway. Fix: refuse Start (or explicit "use anyway")~~ → done 2026-11-25 (D61, U32): Start refused, or 'use anyway' (logged)
-- [ ] 🔴 **Pulls never reach the asked force:** the motor command is at maximum (DAC 4095) for 130–180 ms in all 24 pulls. 100 N → 58–91 N net, 150 N → 58–90 N net; single towers at most B 56–74, C 49–98, A 82–96, D ≤ 111 N. Limit = driver current at full scale (ESCON 3.3 V = 9.9 A, `knowledge/control.md`), not kff. The saved amplitude (100 / 150 N) is not what the person felt: analyse the measured rope force. Fix: warn in BumpemSetUp above the deliverable force `Claude`; more current needs the ESCON scaling changed `supervisor` (technician; motor / driver limits first)
-- [ ] 🟠 **Participant ID was a first name** ("Carlo" in the events file and every file name). Fix: ID must contain a digit (e.g. S014) `Claude`; keep those files out of git
-- [ ] 🟠 **Pulls 20–25 ms late** (System delay 0). Walking: enter **25 ms** at Start `lab`. Running value unusable until the step detection works
-- [ ] 🟠 **Rope tension between pulls** 6.5–9 N for 5 N, ±2–4 N; **B slack (< 1 N) 3–4 % of the time** (jerk at the next pull). kff 5.5 also raises the rest tension. Fix: tune for the baseline (test together) `lab` `Claude`
-- [ ] 🟠 **B and C weakest;** diagonals off by up to 11° (B's side pulls less). Rope paths B and C (section 2)
-- [ ] 🟡 **Walking: 5 foot strikes missed**, 4 right before a pull (recovery step across the belts): the next pull one step late
-- [ ] 🟡 **Board settings:** calibration not applied (gains 1.0 / 2.12 / 1.0 / 1.0 instead of 1.013 / 2.075 / 0.953 / 0.998); max force 200 N above the fault limit 195 N
-- [ ] 🟡 **Plates not zeroed:** down to −70 N (running), −22 N (walking); foot-off threshold is 25 N
-- [ ] 🟢 Foot strikes not logged during the warm-up, foot-offs are (counts 172 vs 234: confusing) · `Claude`
-- [ ] 🟢 STOP 51 s into the running recording, before the study load, forces normal: on purpose? · status?
-- [ ] 🟢 Delay report: "scatter" overstated (adds each part's worst case), command delay shows negatives (below the method's resolution), lag meaningless while pulls fall short, gains missing in the header · `Claude`
-- [ ] 🟢 Plate and board data reach the server up to 15 ms late (95 %), both: Windows' 15.6 ms timer? (unverified) · `Claude`
-
-## 1 · 🔴 Safety: before anyone is in the harness
-Studies with a person already ran on 2026-11-19 (100 N walking, 150 N running) **without the e-stop**. Nothing below is done.
-- [ ] 🔴 **E-stop parts:** Hirose DF11-12DS housing + DF11 crimp terminals per RSP-2000 (CN501), probably not at the makerspace (Reichelt / Mouser, or pre-crimped leads) · `parts`
-- [ ] 🔴 **Wire the e-stop, two-box version** (chosen 2026-11-16): box 1 → supplies A + B, box 2 → C + D, CN501 pin 7 + 11; mount side by side, label "PRESS BOTH". Not fail-safe (`docs/makerspace-list.md`) · `lab` `parts`
-- [ ] 🔴 **Test the e-stop** before every session: 48 V on, press → every ESCON LED off; release → back on · `lab`
-- [ ] 🔴 Technician to agree with the two-box version (a cut wire = button does nothing) · `supervisor`
-- [ ] 🔴 **Electrician:** `docs/electrician/power-requirements.pdf` (breakers, cover on the RS-15-24's 230 V terminals, earth → chopper terminal 3 on tower B, RSP-2000 mains side) · `electrician` · status?
-- [ ] 🔴 Electrical safety inspection (DGUV V3)? One power strip per tower, each on its own wall socket · `supervisor` · status?
-- [ ] 🔴 **Tower B chopper → ESCON cable:** 1.5 mm² fine-stranded + insulated ferrules instead of the 14 AWG wire · `lab` `parts` · status?
+## 1 · 🔴 Safety: before anyone is in the harness again
+Studies with a person ran on 2026-11-19 **without the e-stop**. Do this section before the next participant.
+- [ ] 🔴 **Buy the e-stop parts.** The two-box e-stop plugs into each 48 V supply's CN501 socket, which needs its own connector · `parts`
+  1. Per RSP-2000 (4): 1 × Hirose **DF11-12DS-2C** housing + DF11 crimp terminals (or ready-crimped DF11 leads). Reichelt or Mouser; the makerspace probably has none.
+  2. Two e-stop boxes with a normally-closed contact, wire for 4 runs (box → supply), heat-shrink. List and drawing: `docs/makerspace-list.md`.
+  3. Done when: all parts are in the lab.
+- [ ] 🔴 **Technician's OK for the two-box e-stop** before wiring it: it is not fail-safe (a cut wire = the button does nothing) · `supervisor`
+  1. Show the technician `docs/makerspace-list.md` (e-stop part) and ask: two boxes as drawn, or something they prefer?
+  2. Done when: they agree (note the date and name in STATUS).
+- [ ] 🔴 **Wire the e-stop** (two-box version, chosen 2026-11-16) · `lab` `parts`
+  1. All supplies off, power strips unplugged.
+  2. Box 1 → supplies A and B, box 2 → supplies C and D: on each supply, CN501 **pin 7 and pin 11** through the box's contact.
+  3. Mount both boxes side by side where the operator stands; label them **PRESS BOTH**.
+  4. Done when: the test below passes.
+- [ ] 🔴 **Test the e-stop before every session** · `lab`
+  1. 48 V on, every ESCON's LED on.
+  2. Press both buttons: every ESCON LED goes off.
+  3. Release them: the LEDs come back.
+  4. Done when: it works on all four towers. If one stays on: do not run the session.
+- [ ] 🔴 **Electrician visit** (breakers, cover on the 24 V supply's 230 V terminals, earth to the chopper on tower B, mains side of the 48 V supplies) · `electrician` · status?
+  1. Give the electrician `docs/electrician/power-requirements-de.pdf` (German) or `power-requirements.pdf`.
+  2. Ask how many 16 A breakers serve the sockets used (one power strip per tower, each in its own wall socket), and to fit the terminal covers and the earth wire.
+  3. Done when: they have signed off; note what they changed.
+- [ ] 🔴 **Electrical safety inspection (DGUV V3)** of the four towers · `supervisor` · status?
+  1. Ask your supervisor whether the lab needs it for this setup and who books it.
+  2. Done when: inspected (sticker / report) or the supervisor says it is not needed.
+- [ ] 🔴 **Tower B: chopper → ESCON cable** with the right wire · `lab` `parts` · status?
+  1. Power off. Replace the 14 AWG wire with **1.5 mm² fine-stranded** wire with **insulated ferrules** on both ends.
+  2. Pull on each end gently: nothing moves in the terminal.
+  3. Done when: fitted; tell Claude (status).
+- [ ] 🔴 **Supply touch covers** (D59): print, then fit one set · `parts` `lab` `supervisor`
+  1. The print coordinator has `hardware/enclosures/out/bumpem_psu_covers.zip` (3 parts, README inside). Ask the technician whether printed PETG / ASA is fine next to 230 V, or flame-retardant filament.
+  2. Buy 12 × M6 × 16 button-head screws and 12 slot-10 **drop-in** T-nuts per tower.
+  3. First set: power strip unplugged. Slide the 48 V halves on (half 1's lip into half 2), screw each to the two side faces; then the 24 V cover.
+  4. Check: cables pass the 50 × 30 mm openings without pulling; the 24 V cover clears the IAA100; no gap a finger fits in.
+  5. Tell Claude what does not fit (changes before the other three sets). Then print and fit 3 more sets.
+  6. Done when: all four towers covered.
 
 ## 2 · Next lab visit
-- [x] ~~Install `BumpemUpdate_2026-11-25_1042`~~ → installed on the lab PC 2026-11-25 (user). The refuse-Start change (D61, U32) came after it: next update
-- [x] ~~`apply_calibration.bat`, max force 196 N / fault 200 N, Save as default~~ → done 2026-11-25 (user)
-- [ ] 🟠 **Zero the plates in Nexus** before each session (look only in D-Flow) · `lab` · last done 2026-11-25 (user). From the next update BumpemActivation checks it (step 2, D63)
-- [ ] 🟠 **After any rope change: rope wound neatly on every drum** (side by side, no crossing turns): a badly wound rope catches and releases, the tower then jumps 0–15 N while holding (C, 2026-11-20) · `lab`
-- [ ] 🟠 **Zero sensors** with the ropes on and slack → Save as default (after any rope / sensor change) · `lab`
-- [x] 🟠 **Rope paths B and C:** power off, pull each rope by hand vs A / D; B's drum bolts, B's shaft at the collar (worn, 2026-10-29) · `lab` → done 2026-11-25 (user; findings not reported yet)
-- [ ] 🟠 **Video check of the detection (D57, D58):** home → Gait check, walking then running (participant's mass, the study's phase), tick Also record; film participant + screen together at 120–240 fps. In the video: frame where each foot lands / lifts → clock reading vs the list's TD / FO time; left / right right?; PHASE at the intended point of the step? Send the video timings + the events CSV · `lab` `subject`
-- [ ] 🔴 **C's drum slips on its shaft** (marker check 2026-11-20; slips again at 75 N on the 20 A range: holds only 58 N, 2026-11-20). Marker line broken after the 75 N pull (size not measured). User: the shaft profile will be changed anyway (new shaft). Collars are **clamp type** (user, 2026-11-20). D slips too (100 N, also after tightening): same fix. Before: caliper on the shaft under the collar vs 2 cm away (wear). Which joint: drum ↔ collar or collar ↔ shaft? Fix with the collar guide (`hardware/motor_unit/`: 3 × #6-32 × 1/2" bolts + washers, threadlocker, clean bore), marker check again after 10–20 N pulls. No high-force pulls on C until then · `lab` `parts`
-- [x] 🟠 **Marker check B and D** (line across shaft, collar, drum hub; pull by hand; offset = slip). B slipped in October · `lab` → done 2026-11-25 (user; slip yes / no not reported yet)
-- [ ] 🟠 Repeat the ceiling test on A and C after C's fix (A: 57 / 75 N, 7 sudden drops per pull without slipping: cause open) · `lab`
-- [x] 🟠 **Ceiling test, each tower (A + C done 2026-11-20 with C slipping; B, D open):** ropes on a fixed anchor that holds > 150 N, nobody attached, stand clear. Delay test page: one tower ticked at a time, force **100 N**, rounds 2, pull duration **500 ms**, gap 3000 ms → the DAC is at full scale (9.9 A) the whole pull: plateau = that tower's real maximum, vs ≈ 118 N in theory = its friction loss. Send the report (.html) · `lab` → done 2026-11-25 (user): same results as 2026-11-20; limits in `docs/tower-limits.pdf` stay
-- [ ] 🔴 **ESCONs are on 3.3 V → 20 A (2026-11-20): the board settings must match on every PC before any pull.** Automatic from the next update (D62: red line + Arm refused when `i_full` ≠ 20 or kff > 2). `i_full` 20, kff 0.9, kp 0.08, kd 0.2 (A on target at 20 / 50 / 100 N on the Mac). Mac: saved as default 2026-11-20. **Lab PC: the next update (`update.bat`) sets them** (D55; its window lists the old → new values). Then start_server → Connect → check kff 0.9 / `i_full` 20 on the page before the first pull · `lab`
-- [ ] 🟠 **Start overshoot on a solid anchor:** 50 and 100 N on A on a load-rated point. Wobbly anchor (2026-11-20): 50 N → 72 N peak, 100 N → 144 N peak in the first ~100 ms. Gone on a solid anchor = anchor; else tune kp / ramp · `lab`
-- [ ] 🟠 **C flips 17 ↔ 27 N every 10 ms at 20 N** even at kd 0.2 (A: calm): check C's rope seating, attachment, shaft under load · `lab`
-- [ ] 🟠 **Delay test with the 20 A settings** (2 rounds, 10 / 20 N): ratio ≈ 0.85–1.0? · `lab`
-- [ ] 🟢 System delay 25 ms for walking; check the delay report's recommendation after the next block · `lab`
-- [ ] 🟢 Rope-force noise: one recording at rest + one pull, for the oversampling decision (D39) · `lab`
+- [ ] 🟠 **Install the next update** (all of "Done on the Mac" above) · `Claude` `lab`
+  1. Claude builds it on the Mac (`scripts/build_bundle.sh --update`) → `bumpemInstallation/BumpemUpdate_<date>.zip`; copy it to the USB stick.
+  2. Lab PC: close the server window, unzip, double-click `update.bat`, answer Y. It also creates `BumpemLab\Sessions` and moves the old session zips there.
+  3. Double-click `start_server.bat`; in the browser Ctrl + Shift + R.
+  4. Done when: no red line on the page about the board's control values (kff / `i_full`), and Test step 2 shows ✓.
+- [ ] 🟠 **Before every session: zero plates and sensors** · `lab`
+  1. Treadmill empty: in Nexus zero both force plates (look only in D-Flow).
+  2. BumpemActivation step 2: tick "Plates zeroed in Nexus", press Check empty plates → ✓ (each plate within ±10 N).
+  3. Ropes on and slack, board DISARMED: BumpemTest step 2 → Zero sensors → Save as default (after any rope or sensor change).
+  4. Done when: both ✓; repeat each session.
+- [ ] 🟠 **Rope wound neatly after any rope change** (C jumped 0–15 N while holding on 2026-11-20 because of crossed turns) · `lab`
+  1. Power off. Look at each drum: turns side by side, none crossing.
+  2. If crossed: unwind by hand and rewind evenly under light tension.
+  3. Done when: all four drums neat.
+- [ ] 🟠 **Tell Claude the results of 2026-11-25** (marker check B + D, rope paths B + C) · `lab`
+  1. Marker check: did the line move on B or D (yes / no, how far)?
+  2. Rope paths: did B or C feel stiffer than A / D by hand; any rubbing spot or loose drum bolt?
+  3. Done when: written in STATUS.
+- [ ] 🔴 **No high-force pulls on C, D slips too: wait for the steel shafts** (section 4). Until then: C ≤ 20 N, A / B / D ≤ 50 N (`docs/tower-limits.pdf`) · `lab`
+  1. Before each study: check every block's force in BumpemSetUp (the ⚠ appears above 50 N per rope).
+  2. Done when: the shafts are in and tested.
+- [ ] 🟠 **Video check of the step detection** (D57, D58, D60) · `lab` `subject`
+  1. Home → Gait check. Walking first: participant's mass, the study's phase, tick **Also record**, Start.
+  2. Film the participant's feet and the screen together at 120–240 fps (phone slow motion) for 1 minute.
+  3. Same for running.
+  4. In the video: for 10 steps, the frame where each foot lands / lifts vs the clock on screen; left / right right? Steps across the middle counted?
+  5. Send Claude the timings and the events CSV (in `BumpemServer\Logs`).
+  6. Done when: Claude confirms timing within ~20 ms and sides right.
+- [ ] 🟠 **Start overshoot on a solid anchor** (wobbly anchor 2026-11-20: 50 N → 72 N peak, 100 N → 144 N peak) · `lab`
+  1. Tie tower A's rope to a load-rated point (not the frame that flexes). Nobody attached.
+  2. BumpemTest step 2: Max force 110 N, Apply (do not Save as default). Step 3: Arm, Record. Step 4: pull 50 N × 400 ms, then 100 N, both towards A only.
+  3. Step 2: Max force back to 79 N, Apply.
+  4. Stop rec; send Claude the force CSV.
+  5. Done when: Claude says whether the peak was the anchor (gone now) or needs tuning.
+- [ ] 🟠 **C's force flips 17 ↔ 27 N every 10 ms at 20 N** (A is calm) · `lab`
+  1. Power off: check C's rope seating on the drum and pulley, the rope's knot at the anchor, the drum on its shaft (marker).
+  2. Pull 20 N on C again, Record; send the CSV.
+  3. Done when: the flipping is gone or Claude has the cause.
+- [ ] 🟠 **Delay test with the 20 A settings** · `lab`
+  1. Ropes on the anchor, nobody attached. Home → Delay test: all towers, 10 and 20 N, 2 rounds.
+  2. Save the report (.html) and send it to Claude.
+  3. Done when: the ratio is about 0.85–1.0 on every tower (or Claude has adjusted kff).
+- [ ] 🟠 **Rope tension between pulls** (6.5–9 N for 5 N on 2026-11-19 with kff 5.5; B slack < 1 N 3–4 % of the time) · `lab` `Claude`
+  1. With the new settings: Arm with the baseline, Record 60 s of walking with no pulls.
+  2. Send the force CSV; Claude checks the rest tension and B's slack.
+  3. Done when: rest within ±2 N of the baseline, no slack.
+- [ ] 🟢 **System delay** · `lab`
+  1. At Start enter **25 ms** for walking (pulls were 20–25 ms late with 0).
+  2. After the next block: open the delay report (Finish step / the recording's link) and use its recommended value next time.
+  3. Done when: the report's timing error is within ±10 ms.
+- [ ] 🟢 **Amplifier range per tower** (the IAA100 output must stay ≤ 3.3 V, the Teensy's input) · `lab`
+  1. Multimeter on one IAA100's output; pull that rope hard by hand (or a 75 N test pull on the anchor).
+  2. Done when: ≤ 3.3 V on all four; note the values.
+- [ ] 🟢 **Rope-force noise** for the oversampling decision (D39) · `lab`
+  1. Arm, Record 30 s at rest, then one 20 N pull; send the force CSV.
+  2. Done when: Claude has decided on oversampling.
 
-## 3 · Software (`Claude`, no lab needed)
-- [x] Running step detection: summed belts, side from the weight shift (D57, 2026-11-23; replay stride 701 / 700 ms)
-- [x] Refuse Start when the gait pattern is implausible, or "use anyway", logged (D61, U32, 2026-11-25)
-- [ ] 🟠 BumpemSetUp: warn when a block asks more than the towers deliver (≈ 60–90 N now)
-- [ ] 🟠 Participant ID must contain a digit
-- [ ] 🟢 Log foot strikes in the warm-up; delay report fixes (section 0); Windows timer check
-- [ ] 🟢 `git push` BumpemServer and BumpemUI (user runs `git -C … push`) · `Mac`
-- [ ] 🟢 `scripts/open_loop_test.sh`: finish your uncommitted edit, then commit · `Mac`
-- [ ] 🟢 Decide: firmware oversampling (D39), firmware boots with `ch_D = 1` (`PROTOCOL.md` first, re-flash)
+## 3 · Software (Claude, on the Mac)
+- [ ] 🟠 **Try the step-by-step pages, then remove the classic ones** · `Mac`
+  1. You: use BumpemTest and BumpemActivation (and the Gait check) on the test server; tell Claude what is missing.
+  2. Claude: removes BumpemTestClassic.html and BumpemActivationClassic.html once you are happy.
+- [ ] 🟠 **Participant ID must contain a digit** (2026-11-19: "Carlo" ended up in every file name) · `Claude`
+  1. Server: refuse a `subject_id` without a digit (API.md first); BumpemSetUp says why.
+  2. Done when: "Carlo" is refused, "S014" accepted.
+- [ ] 🟢 **Delay report fixes** · `Claude`
+  1. Scatter: from the spread of real pulls instead of adding each part's worst case.
+  2. Command delay below the clock's resolution: show "< 2 ms", not negatives.
+  3. Lag: hidden when the pull reaches < 80 % of the target.
+  4. Header: kff, kp, kd, `i_full`, Max force of the recording.
+- [ ] 🟢 **Log foot strikes during the warm-up** (foot-offs are; counts 172 vs 234 looked wrong) · `Claude`
+- [ ] 🟢 **Plate and board data up to 15 ms late on the lab PC:** Windows' 15.6 ms timer? Check and fix if so · `Claude`
+- [ ] 🟢 **Decide on the firmware:** oversampling (D39), boot with `ch_D = 1` (PROTOCOL.md first, re-flash only after your OK) · `Claude`
+- [ ] 🟢 **Fix the DAC rows** in `hardware/carrier/gen_carrier.py` before any new board order (D52) · `Claude`
+- [ ] 🟢 **Soldering guide to as-built** (1 MΩ in the D1–D4 places, R5–R8 empty) · `Claude`
+- [ ] 🟢 **Push both repos** (last pushed 2026-11-25; 10 + 11 commits since) · `Mac`
+  1. In the terminal: `git -C ~/Documents/IBMS_Offenburg/IBMS_Bumpem/BumpemServer push` and the same for `BumpemUI`.
 
 ## 4 · Hardware finish
-- [ ] 🔴 **Steel drive shafts for all four towers** (aluminium shafts slip with the 20 A range: C 75 N, D 100 N, B creeps at 120 N; 2026-11-20). Stanford: "3/8in x 3in Linear Shaft" (build guide p. 11; material not stated, linear shafts are hardened steel; the guide's "6061 T6" is the force-sensor dogbone, not the shaft) · `parts` `lab` `supervisor`
-  1. **Measure first** (caliper): shaft diameter 9.52–9.53 mm (3/8 in) or 10.00 mm (metric: order 10 mm h6 instead), length (Stanford 76.2 mm), collar and bearing bore.
-  2. **Order** one 1 m rod, hardened and ground, h6, CF53 (1.1213), 9.525 mm (≈ 30 cm needed for 4 + spares): [metallstore.de](https://www.metallstore.de/stahl/1.1213-gehaertete-praezisionswelle-cf53/) (from ≈ €43), [grafe-shop.de](https://www.grafe-shop.de/index.php?view=overview&categories_catid=1156) ("Welle, Stahl W 9,525mm x 1000mm, h6 - CF53", ≈ 59 HRC); or cut to length 4 × 76.2 mm: [PBC Linear Europe](https://www.pbclinear.eu/product/linear-shafting/) (Düsseldorf, confirm hardened), [LTK](https://shop.ltk.de/de/praezisionswellen). Prices checked 2026-11-20, via the lab's purchasing.
-  - **Ready cut, no work (preferred; user expects inch, 2026-11-20):** ask for a quote for 4 (+2 spare) × 3/8" × 76.2 mm, hardened and ground, h6 / Class L, ends chamfered: [PBC Linear Europe](https://www.pbclinear.eu/product/linear-shafting/) (Düsseldorf, cut to length), [Thomson 3/8 L CTL](https://www.thomsonlinear.com/en/product/3/8%20L) (via a Thomson distributor), [metallstore.de](https://www.metallstore.de/stahl/1.1213-gehaertete-praezisionswelle-cf53/) (9.525 mm in stock; ask for Zuschnitt).
-  3. **Cut** (only for the 1 m rod) with an abrasive cut-off wheel (hardened: no hacksaw), deburr; optional D-flat by grinding (workshop).
-  4. **Fit** (`hardware/motor_unit/disassembly-guide.pdf`, `collar-fix-manual.pdf`): clean, clamp collar tight, blue threadlocker; check the drum screws (joint 4: with no slip the drum takes the full torque, ≈ 4.4 N·m at 20 A).
-  5. **Test** on a solid anchor: marker line after 50 / 100 / 150 N; no fade over the hold. Then raise the study limit (now ≤ 50 N).
-- [x] ~~Driver current: read the ESCON scaling of all four~~ → done 2026-11-20 (D55, `escon/`)
-- [ ] 🟠 **Amplifier range** per module: pull hard, IAA100 output ≤ 3.3 V (`knowledge/calibration.md`) · `lab`
-- [ ] 🔴 **Supply touch covers (D59):** print one set (`hardware/enclosures/out/psu_covers.stl` / `.step` / `.3mf`: 48 V in two halves + 24 V), fit on one tower (power strip unplugged), then 3 more sets; M6 × 16 + drop-in T-nuts (12 per tower); technician OK for a printed cover near 230 V · `parts` `lab` `supervisor`
-- [ ] 🟢 **Reprint the carrier plate** (19 mm standoffs, `hardware/enclosures/out/carrier_plate.stl`) + 4 × M3 × 25 · `parts`
-- [ ] 🟢 Fix the DAC rows in `hardware/carrier/gen_carrier.py` before any new board order (D52) · `Claude`
-- [ ] 🟢 Update the soldering guide PDF to as-built (1 MΩ in the D1–D4 places, R5–R8 empty) · `Claude`
-- [ ] 🟢 Tower B: label the old ESCON "faulty: USB + enable"; keep the 200 kg cell or buy a 100 kg DYMH-103 · `supervisor`
-- [ ] 🟢 Pull direction: measure tower positions and rope height vs harness height (geometry assumes 0 / 90 / 180 / −90°, horizontal ropes) · `lab`
+- [ ] 🔴 **Steel drive shafts for all four towers** (aluminium shafts slip on the 20 A range: C at 75 N, D at 100 N, B creeps at 120 N) · `parts` `lab` `supervisor`
+  1. **Measure** one shaft with a caliper: diameter (9.52–9.53 mm = 3/8 in, or 10.00 mm = metric), length (Stanford: 76.2 mm), the collar's and bearing's bore. Tell Claude.
+  2. **Quote, ready cut (preferred):** 4 + 2 spare × 3/8" × 76.2 mm, hardened and ground, h6 / Class L, ends chamfered: [PBC Linear Europe](https://www.pbclinear.eu/product/linear-shafting/), [Thomson 3/8 L CTL](https://www.thomsonlinear.com/en/product/3/8%20L), [metallstore.de](https://www.metallstore.de/stahl/1.1213-gehaertete-praezisionswelle-cf53/) (ask for Zuschnitt). Order through the lab's purchasing.
+  3. **Or a 1 m rod** (CF53, h6, 9.525 mm: [metallstore.de](https://www.metallstore.de/stahl/1.1213-gehaertete-praezisionswelle-cf53/), [grafe-shop.de](https://www.grafe-shop.de/index.php?view=overview&categories_catid=1156)): cut with an abrasive cut-off wheel (hardened: no hacksaw) in the workshop, deburr.
+  4. **Fit** each (`hardware/motor_unit/disassembly-guide.pdf`, `collar-fix-manual.pdf`): clean the bore, clamp the collar tight, blue threadlocker, check the drum screws.
+  5. **Test** on a solid anchor: marker line across shaft, collar and drum; pulls at 50 / 100 / 150 N; the line must not move and the force must not fade over the hold.
+  6. Done when: all four pass; Claude raises the study limits.
+- [ ] 🟢 **Reprint the carrier plate** (19 mm standoffs for the DAC underneath) · `parts`
+  1. Print `hardware/enclosures/out/carrier_plate.stl` (PETG / ASA, flat, key side down); 4 × M3 × 25 + M3 nuts.
+  2. Done when: the board sits on it with the DAC plugged in from below.
+- [ ] 🟢 **Tower B: old ESCON and load cell** · `supervisor`
+  1. Label the old ESCON "faulty: USB + enable".
+  2. Decide: keep B's 200 kg load cell (noisier) or buy a 100 kg DYMH-103 like the others.
+- [ ] 🟢 **Measure the geometry** (the pull directions assume towers at 0 / 90 / 180 / −90° and horizontal ropes) · `lab`
+  1. Tape measure: each tower's distance and angle from the treadmill centre; rope height at the tower and the harness height.
+  2. Send Claude the numbers (photo of a sketch is fine).
 
 ## Later · optional: treadmill speed + start / stop from Bump'em (D-Flow app) · not started
-Handoff with the whole plan, draft protocol and Lua script: `docs/treadmill-plan.md`. Do in this order once we decide to.
-- [ ] 🟢 **Step 1, look only on the D-Flow PC:** photos of the D-Flow version, the module list (network / UDP module?), the Treadmill module's inputs + outputs, the install folder (`socket`, `core.dll`) → Claude picks the route · `lab`
+Handoff with the whole plan, draft protocol and Lua script: `docs/treadmill-plan.md`. In this order, once we decide to.
+- [ ] 🟢 **Step 1, look only on the D-Flow PC** · `lab`
+  1. Photos of: Help → About (D-Flow version); the module list (every category; is there a network / UDP module?); the Treadmill module's inputs and outputs; the D-Flow install folder (search `socket`, `lua`, `core.dll`).
+  2. Send them to Claude; Claude picks the route.
 - [ ] 🟢 If LuaSocket would have to be added: OK of whoever is responsible for the D-Flow PC · `supervisor`
-- [ ] 🟢 Step 2: API.md → server (`/treadmill`, UDP, max speed, Release refused while belts move) → UI controls; fake D-Flow for tests · `Claude` `Mac`
-- [ ] 🔴 Step 3: new D-Flow application (Script → Treadmill module), existing apps unchanged · `lab`
-- [ ] 🔴 Step 4: first tests with **nobody on the treadmill**, someone at the GRAIL e-stop: 0.5 m/s, start / stop, L ≠ R, cable unplugged → belts ramp to a stop · `lab`
+- [ ] 🟢 Step 2: API.md → server (`/treadmill`, UDP, max speed, Release refused while belts move) → UI; fake D-Flow for tests · `Claude`
+- [ ] 🔴 Step 3: new D-Flow application (Script → Treadmill module), existing applications unchanged · `lab`
+- [ ] 🔴 Step 4: first tests with **nobody on the treadmill**, someone at the GRAIL e-stop: 0.5 m/s, start / stop, left ≠ right, cable unplugged → belts ramp to a stop · `lab`
 
 ## Later · optional: hardware clock sync (Vicon ↔ Teensy)
-- [ ] 🟢 Vicon sync output (voltage, connector, permission) · `supervisor`; Teensy pin 2 is free (3.3 V max: divider for 5 V) · `Claude` `lab`
+- [ ] 🟢 **Vicon sync output** · `supervisor` `Claude`
+  1. Ask which sync output Vicon has (voltage, connector) and whether it may be used.
+  2. Claude: Teensy pin 2 is free (3.3 V max: a divider for 5 V).
 
 ## Done (recent first)
-- [x] ESCON range 3.3 V → 20 A on all four (backups + 20 A files `escon/`); A pulls 20 / 50 / 100 N on target (23.3 / 53.6 / 100.4 N, 14.3 A) with kff 0.9, kd 0.2 (2026-11-20)
-- [x] Replay of recorded plates as the Vicon source: walking + running of 2026-11-19 (D54)
-- [x] Session zip per study, study name, participant ID, Import saved study (D53, U26, 2026-11-19)
+- [x] Sessions folder `BumpemLab\Sessions` (D64); step-by-step Test and Activation pages with vertical tabs (U35–U37); empty-plate check (D63); kff / `i_full` check (D62) (2026-11-27, Mac)
+- [x] Start refused on an odd gait pattern (D61); walking steps across the middle (D60); lab week guide removed (2026-11-25)
+- [x] Ticked on the checklist 2026-11-25: 20 A settings seen on the lab PC's page (kff 0.9, `i_full` 20 …), sensors zeroed, ropes wound neatly, both repos pushed, `open_loop_test.sh` edit settled, the STOP 51 s into the 2026-11-19 running recording answered (no note)
+- [x] Lab PC 2026-11-25: update installed, calibration applied (gains 1.013 / 2.075 / 0.953 / 0.998, max 196 / fault 200 N), plates zeroed, marker check B + D, rope paths B + C, ceiling test on each tower (same as 2026-11-20)
+- [x] Supply touch covers designed, print zip for the coordinator (D59, 2026-11-24/25)
+- [x] Running step detection on the summed belts (D57); gait check page (D58) (2026-11-23)
+- [x] Pulls falling short (9.9 A ceiling): ESCONs to 3.3 V = 20 A, warning above 50 N per rope in BumpemSetUp, 75 N cap (D55, D56, 2026-11-20)
+- [x] ESCON range 3.3 V → 20 A on all four (backups + 20 A files `escon/`); A pulls 20 / 50 / 100 N on target with kff 0.9, kd 0.2 (2026-11-20)
+- [x] Replay of recorded plates as the Vicon source (D54); session zip, Import saved study (D53, U26) (2026-11-19)
 - [x] First walking and running studies with a person, analysed (2026-11-19)
-- [x] kff 2 → 3.5 → 5.5 (delay tests 2026-11-18: 0.5 → 0.7 of the target at 10 / 20 N)
-- [x] Delay test page with plates-vs-board timing (U24, U25, 2026-11-18)
-- [x] Carrier board (JLC) soldered and working; DAC underneath (D52, 2026-11-18)
+- [x] Delay test page (U24, U25); carrier board (JLC) soldered, DAC underneath (D52) (2026-11-18)
 - [x] Welcome page (U23), delay report + error log (D51), final protocol + BumpemPattern (D50) (2026-11-16)
-- [x] Lab PC connections + clock sync in use (D49); Vicon recorded with the board; left / right plates mapped
-- [x] Study runner + study page (D44, D45, U14, U15)
+- [x] Lab PC connections + clock sync (D49); study runner + study page (D44, D45, U14, U15)
 - [x] New 3 mm ropes; printed parts mounted; load cells calibrated (D42 / D43); settings re-applied after a board restart (D41)
