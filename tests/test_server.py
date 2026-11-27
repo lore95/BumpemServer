@@ -449,3 +449,18 @@ def test_control_check_blocks_arm_on_firmware_defaults():
         assert c.get("/api/v1/sync").json()["control"]["ok"]
         hub.port = "sim"
         c.post("/api/v1/release")
+
+
+def test_zero_check_flags_loaded_plates():
+    """D63: plates checked as real ones (the simulator's are never empty: runner on them) → not ok, says why."""
+    app = create_app(settings="")
+    with TestClient(app) as c:
+        assert c.post("/api/v1/vicon/zero-check", json={"nexus_zeroed": True}).status_code == 409   # no Vicon
+        c.post("/api/v1/vicon/connect", json={"host": "sim"})
+        app.state.hub.vicon.host = "192.168.1.60:801"                       # as Nexus
+        z = c.post("/api/v1/vicon/zero-check", json={"nexus_zeroed": True}).json()
+        assert not z["ok"] and z["checked"] == "plates" and "somebody or something on it" in z["message"]
+        assert set(z["plates"]) == {"Left", "Right"} and z["plates"]["Left"]["max_n"] > 30
+        assert c.get("/api/v1/vicon").json()["zero"]["ok"] is False
+        app.state.hub.vicon.host = "sim"
+

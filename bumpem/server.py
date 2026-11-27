@@ -40,6 +40,7 @@ MODES = ("production", "testing")
 LOST_S, RETRY_S = 2.0, 5.0          # target not heard from this long = lost; retry period (D49)
 SYNC_LIMITS = {"board": 2.0, "vicon": 5.0}   # max clock jitter, ms, for the study handshake
 ESCON_I_FULL = 20.0     # A at the DAC's 3.3 V: all four ESCONs since 2026-11-20 (escon/README.md, D55)
+ZERO_LIMIT_N = 10.0     # empty plate after Nexus' zero: mean within ±10 N (2026-11-19: −22 / −70 N unzeroed, D63)
 KFF_MAX = 2.0           # above: firmware-default strength on the 20 A range (kff 7.5 / i_full 30 ≈ 4× too strong, D62)
 CONTROL_KEYS = ("i_full", "kff", "kp_track", "kp_pulse", "kd_track", "kd_pulse", "fmax_n")
 TEST_PARAMS = {"kp_track": 0, "kd_track": 0, "kp_pulse": 0, "kd_pulse": 0, "kff": 2, "baseline_n": 0, "arm_ms": 0}   # open loop, no hold tension
@@ -91,6 +92,10 @@ class TestPullBody(BaseModel):
     module: str = Field(pattern="^[ABCDabcd]$", description="A left, B front, C right, D back", examples=["C"])
     force_n: float = Field(gt=0, le=150, description="Pull force (open loop: calculated from the motor current)", examples=[5])
     dur_ms: float = Field(ge=100, le=1000, description="Start to end, 50 ms ramps included", examples=[400])
+
+
+class ZeroCheckBody(BaseModel):
+    nexus_zeroed: bool = Field(description="The operator zeroed the plates in Nexus with the treadmill empty (D63)")
 
 
 class ViconBody(BaseModel):
@@ -151,6 +156,8 @@ class Hub:
         self._vicon_lat: deque[float] = deque(maxlen=200)
         self.last_sent_pc: float | None = None             # PC time of the last PULSE sent (delay report)
         self.vicon = None                         # ViconReader / SimReader
+        self.zero: dict[str, Any] | None = None   # last plate zero check since the Vicon connection (D63)
+        self._vicon_recent: deque = deque(maxlen=4000)   # (host_s, {plate: Fz}) per subsample, for the zero check
         self.vicon_message: str | None = None
         self.vlog: ViconLog | None = None         # open while a recording runs and Vicon is connected
         self._t0 = time.monotonic()
@@ -386,7 +393,7 @@ class Hub:
     # --- Vicon force plates (docs/API.md "Vicon force plates") ---
     def vicon_info(self) -> dict[str, Any]:
         v = self.vicon
-        return {"connected": v is not None, "host": v.host if v else None, "default_host": self.vicon_target,
+        return {"connected": v is not None, "host": v.host if v else None, "default_host": self.vicon_target, "zero": self.zero,
                 "rate_hz": v.rate_hz if v else None, "plates": list(v.plates) if v else [], "message": self.vicon_message}
 
     def vicon_connect(self, host: str) -> None:
@@ -403,7 +410,8 @@ class Hub:
             with self._lock:
                 self.vicon_clock.reset()
                 self._vicon_last, self._vicon_lost_frames = None, deque()
-                self.vicon = reader
+                self.vicon, self.zero = reader, None
+                self._vicon_recent.clear()
                 self._vicon_open()                     # joins a recording that is already running
             reader.start()
 
@@ -413,7 +421,7 @@ class Hub:
 
     def _vicon_disconnect(self) -> None:
         with self._lock:
-            v, self.vicon = self.vicon, None
+            v, self.vicon, self.zero = self.vicon, None, None
             self._vicon_close()
         if v is not None:
             v.close()
@@ -462,6 +470,7 @@ class Hub:
         lat = getattr(reader, "latency_ms", None)
         if lat is not None:
             self._vicon_lat.append(lat)
+        self._vicon_recent.extend((host_s, s) for s in subs)
         with self._lock:
             clients = list(self._clients)
             if self.vlog is not None:
@@ -476,6 +485,34 @@ class Hub:
         gc = self.gaitcheck
         if gc is not None:
             gc.on_samples(list(zip(dev, subs)), host_s)
+
+    def zero_check(self) -> dict[str, Any]:
+        """Empty plates after Nexus' zero (D63): 1 s of subsamples, every plate's mean within ±ZERO_LIMIT_N, nothing
+        beyond 3× (somebody on it). Simulated / replayed plates are never empty: not checked."""
+        v = self.vicon
+        if v is None:
+            raise ApiError("not_connected", 409, "Vicon not connected")
+        if v.host == "sim" or v.host.startswith("replay:"):
+            res = {"ok": True, "checked": "simulated", "limit_n": ZERO_LIMIT_N, "plates": {}, "message": "simulated plates: not checked"}
+        else:
+            t0 = time.monotonic() - self._t0
+            time.sleep(1.0)
+            rows = [s for t, s in list(self._vicon_recent) if t > t0]
+            if not rows:
+                raise ApiError("board_timeout", 504, "no plate data in 1 s: is Nexus live?")
+            plates, bad = {}, []
+            for name in v.plates:
+                x = [s[name] for s in rows if name in s]
+                m, sd, mx = statistics.fmean(x), statistics.pstdev(x), max(abs(f) for f in x)
+                plates[name] = {"mean_n": round(m, 1), "sd_n": round(sd, 1), "max_n": round(mx, 1)}
+                if mx > 3 * ZERO_LIMIT_N:
+                    bad.append(f"{name} up to {mx:.0f} N: somebody or something on it? Treadmill empty, then check again")
+                elif abs(m) > ZERO_LIMIT_N:
+                    bad.append(f"{name} reads {m:+.0f} N empty: zero it in Nexus, then check again")
+            res = {"ok": not bad, "checked": "plates", "limit_n": ZERO_LIMIT_N, "plates": plates, "message": "; ".join(bad) or None}
+        self.zero = {**res, "pc_s": round(self.pc(), 3)}
+        self.log_command("ZERO", self.zero)
+        return self.zero
 
     # --- station-PC clock, kept connections, sync (docs/API.md "Automatic connection", "Clocks and sync") ---
     def pc(self) -> float:
@@ -908,6 +945,12 @@ def create_app(wd_ms: int = 1000, board: str | None = None, ui_dir: str | None =
         hub.vicon_connect(body.host)
         return hub.vicon_info()
 
+    @app.post("/api/v1/vicon/zero-check")
+    def vicon_zero_check(body: ZeroCheckBody):
+        if not body.nexus_zeroed:
+            raise ApiError("invalid", 422, "zero the plates in Nexus first (treadmill empty), then tick that it is done")
+        return hub.zero_check()
+
     @app.post("/api/v1/vicon/disconnect")
     def vicon_disconnect():
         hub.vicon_target, hub.vicon_message = None, None
@@ -1138,6 +1181,9 @@ def create_app(wd_ms: int = 1000, board: str | None = None, ui_dir: str | None =
             raise ApiError("not_connected", 409, "Vicon not connected")
         if not b.last or b.last.state != "ARMED":
             raise ApiError("board_rejected", 409, f"board is {b.last.state if b.last else None}: Arm first")
+        if not (hub.zero and hub.zero["ok"]):     # D63: plates zeroed in Nexus and checked empty, this Vicon connection
+            raise ApiError("board_rejected", 409, "check the empty plates first: treadmill empty, zero in Nexus, then "
+                           "'Check empty plates' on BumpemActivation" + (f" (last check: {hub.zero['message']})" if hub.zero else ""))
         if hub.log is None:                       # a block without data is lost (2026-11-16: Stop rec before Start)
             raise ApiError("board_rejected", 409, "not recording: start the recording first (BumpemActivation does it at Start)")
         body = body or StudyStartBody()

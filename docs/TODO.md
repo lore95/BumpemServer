@@ -46,7 +46,7 @@ Studies with a person already ran on 2026-11-19 (100 N walking, 150 N running) *
 ## 2 · Next lab visit
 - [x] ~~Install `BumpemUpdate_2026-11-25_1042`~~ → installed on the lab PC 2026-11-25 (user). The refuse-Start change (D61, U32) came after it: next update
 - [x] ~~`apply_calibration.bat`, max force 196 N / fault 200 N, Save as default~~ → done 2026-11-25 (user)
-- [ ] 🟠 **Zero the plates in Nexus** before each session (look only in D-Flow) · `lab` · last done 2026-11-25 (user)
+- [ ] 🟠 **Zero the plates in Nexus** before each session (look only in D-Flow) · `lab` · last done 2026-11-25 (user). From the next update BumpemActivation checks it (step 2, D63)
 - [ ] 🟠 **After any rope change: rope wound neatly on every drum** (side by side, no crossing turns): a badly wound rope catches and releases, the tower then jumps 0–15 N while holding (C, 2026-11-20) · `lab`
 - [ ] 🟠 **Zero sensors** with the ropes on and slack → Save as default (after any rope / sensor change) · `lab`
 - [x] 🟠 **Rope paths B and C:** power off, pull each rope by hand vs A / D; B's drum bolts, B's shaft at the collar (worn, 2026-10-29) · `lab` → done 2026-11-25 (user; findings not reported yet)

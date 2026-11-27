@@ -186,6 +186,11 @@ def test_server_study_with_simulated_board_and_plates(tmp_path):
         s = c.get(f"{api}/study").json()
         assert s["state"] == "ready", s
         r = c.post(f"{api}/study/start")
+        assert r.status_code == 409 and "check the empty plates first" in r.json()["error"]["message"]   # D63
+        assert c.post(f"{api}/vicon/zero-check", json={"nexus_zeroed": False}).status_code == 422
+        z = c.post(f"{api}/vicon/zero-check", json={"nexus_zeroed": True}).json()
+        assert z["ok"] and z["checked"] == "simulated" and c.get(f"{api}/vicon").json()["zero"]["ok"]
+        r = c.post(f"{api}/study/start")
         assert r.status_code == 409 and "not recording" in r.json()["error"]["message"]      # D51
         c.post(f"{api}/log/start", json={"label": "e2e"})
         assert c.post(f"{api}/study/start").json()["state"] == "running"
@@ -511,6 +516,7 @@ def test_patterns_api_and_pattern_study(tmp_path):
         while c.get(f"{api}/study").json()["state"] == "gait" and time.monotonic() < end:
             time.sleep(0.2)
         c.post(f"{api}/log/start")
+        c.post(f"{api}/vicon/zero-check", json={"nexus_zeroed": True})
         r = c.post(f"{api}/study/start")
         assert r.status_code == 409 and "baseline 5 N, the protocol wants 7 N" in r.json()["error"]["message"]
         c.patch(f"{api}/params", json={"baseline_n": 7})
