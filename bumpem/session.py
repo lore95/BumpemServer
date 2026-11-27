@@ -33,13 +33,16 @@ def recording_files(folder: Path, stem: str) -> list[Path]:
     return files + [delay] if delay.is_file() else files
 
 
-def export(folder: str | Path, name: str, stems: list[str], extra: dict[str, Any], errors: list[Path]) -> dict[str, Any]:
-    """Write <folder>/<name>.zip (or <name>_2.zip …): the recordings of `stems`, `extra` as JSON files, the error logs."""
+def export(folder: str | Path, name: str, stems: list[str], extra: dict[str, Any], errors: list[Path],
+           out_dir: str | Path | None = None) -> dict[str, Any]:
+    """Write <out_dir>/<name>.zip (or <name>_2.zip …; out_dir defaults to folder): the recordings of `stems` (in
+    `folder`), `extra` as JSON files, the error logs."""
     folder = Path(folder)
-    out, n = folder / f"{name}.zip", 1
+    out_dir = Path(out_dir) if out_dir is not None else folder
+    out, n = out_dir / f"{name}.zip", 1
     while out.exists():
         n += 1
-        out = folder / f"{name}_{n}.zip"
+        out = out_dir / f"{name}_{n}.zip"
     root = out.stem
     listed = []
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:

@@ -80,3 +80,4 @@ In git: code, tests, scripts, `.md` docs, ESCON `.edc` files, the cabling PNG. *
 | `docs/treadmill-plan.md` | Plan + handoff (not started): belt speeds and start / stop from Bump'em through a small D-Flow app (UDP, Lua Script module), steps, draft protocol and script, tests |
 | `docs/tower-limits.md` / `.pdf` | Force limits per tower for studies until the steel shafts are in (2026-11-20 tests, 20 A range) |
 | `scripts/make_replay.py` | Cut a stretch of a `vicon_*.csv` into `replays/<name>.csv` for `--vicon replay:<name>` (D54; replays are local, gitignored) |
+| `../Sessions/` (lab PC: `BumpemLab\Sessions`) | session zips, one per participant session (D64); not in git |

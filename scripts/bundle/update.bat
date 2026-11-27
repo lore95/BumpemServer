@@ -26,7 +26,7 @@ echo Installed in %DEST%:
 type "%DEST%\VERSION.txt" 2>nul || echo   unknown version ^(installed before update.bat existed^)
 echo This update:
 type "%SRC%\VERSION.txt"
-echo Kept: BumpemServer\settings.json, force_logger_cal.json, Logs\, patterns\, sim\, Python.
+echo Kept: BumpemServer\settings.json, force_logger_cal.json, Logs\, patterns\, sim\, Sessions\, Python.
 choice /c YN /m "Update now"
 if errorlevel 2 exit /b 0
 
@@ -55,6 +55,10 @@ set PYTHONUTF8=1
 "%PYEXE%" "%DEST%\BumpemServer\scripts\escon_20A_settings.py" --settings "%DEST%\BumpemServer\settings.json" || (echo Setting the 20 A control values failed: do not pull, send this window to Claude & pause)
 if exist "%OLD%\BumpemServer\Logs\" robocopy "%OLD%\BumpemServer\Logs" "%DEST%\BumpemServer\Logs" /E /MOVE /NFL /NDL /NJH /NJS /NP >nul
 if errorlevel 8 (echo Logs could not be moved back: they are in %OLD%\BumpemServer\Logs & pause)
+rem session zips: in their own folder next to BumpemServer (D64), kept by every update; older ones move there from Logs
+if not exist "%DEST%\Sessions\" mkdir "%DEST%\Sessions"
+if exist "%DEST%\BumpemServer\Logs\*.zip" robocopy "%DEST%\BumpemServer\Logs" "%DEST%\Sessions" *.zip /MOV /NFL /NDL /NJH /NJS /NP >nul
+if errorlevel 8 (echo Session zips could not be moved: they stay in BumpemServer\Logs, the page still finds them & pause)
 rem saved perturbation patterns (D50): copied, the backup keeps them too
 if exist "%OLD%\BumpemServer\patterns\" robocopy "%OLD%\BumpemServer\patterns" "%DEST%\BumpemServer\patterns" /E /NFL /NDL /NJH /NJS /NP >nul
 if errorlevel 8 (echo Patterns could not be copied back: they are in %OLD%\BumpemServer\patterns & pause)

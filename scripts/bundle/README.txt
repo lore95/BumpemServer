@@ -19,6 +19,7 @@ Built: @BUILT@   BumpemServer @SERVER@   BumpemUI @UI@
    Windows 10 needs no Teensy driver. COM port: Device Manager > Ports (COM & LPT).
    The lab's saved settings (BumpemServer\settings.json, from the Mac) are written to the board at every connect.
    Recordings: BumpemServer\Logs\ (and downloaded by the browser at Stop recording).
+   Saved sessions (one zip per participant session): Sessions\ in this folder.
 
 Desktop shortcut with the Bump'em icon (once; no script needed)
 - Right-click start_server.bat > Send to > Desktop (create shortcut). On the Desktop: right-click the shortcut >

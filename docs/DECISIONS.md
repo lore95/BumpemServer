@@ -326,3 +326,8 @@ Alternatives: compare only with settings.json (a wrong or missing file would pas
 Decision: `POST /vicon/zero-check {nexus_zeroed: true}`: 1 s of plate data, each plate's mean within ±10 N and no sample beyond 30 N; kept until Vicon reconnects, written to the events file (`ZERO`). `POST /study/start` refuses without a passing check. Simulated / replayed plates: not checked (ok). BumpemActivation step 2: tick 'Plates zeroed in Nexus', Check empty plates (U34).
 Reason: user (2026-11-27): zeroing the plates must be done before a study. 2026-11-19 the plates read −22 / −70 N empty (TODO 0). The user chose to keep zeroing in Nexus and have Bump'em confirm it (not a software offset).
 Alternatives: Bump'em subtracts its own offset (two zeros to keep apart, raw vs zeroed columns); a tick box only (an unzeroed plate passes).
+
+## D64 — 2026-11-27 — Session zips in BumpemLab\Sessions
+Decision: `bumpem serve --sessions DIR`; default `Sessions` next to BumpemServer (lab PC: `BumpemLab\Sessions`, Mac: `IBMS_Bumpem/Sessions`); with only `--log-dir` given (simulator, test servers) the zips stay in that folder. `session.export` reads the recordings from Logs and writes the zip to the sessions folder. `GET /studies` and Import saved study read the sessions folder and still Logs (zips from before). `update.bat` creates Sessions and moves the zips from Logs into it; updates never touch it.
+Reason: user (2026-11-27): a folder in BumpemLab with all saved sessions.
+Alternatives: keep them in BumpemServer\Logs (mixed with every test recording, and inside the folder updates replace); a folder on the Desktop (outside the install, depends on the Windows user).

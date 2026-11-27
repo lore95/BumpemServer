@@ -157,7 +157,7 @@ def test_server_study_with_simulated_board_and_plates(tmp_path):
     """End to end: sim board + sim plates (real time, ~8 s)."""
     from fastapi.testclient import TestClient
     from bumpem.server import create_app
-    with TestClient(create_app(log_dir=str(tmp_path))) as c:
+    with TestClient(create_app(log_dir=str(tmp_path / "Logs"), sessions=str(tmp_path / "Sessions"))) as c:
         api = "/api/v1"
         body = {"subject": {"subject_id": "S1", "study_name": "Knee study", "mass_kg": 30, "mode": "running"},   # the simulator runs
                 "blocks": [block(n_perturbations=2, interval_min_steps=1, interval_max_steps=1)]}
@@ -223,6 +223,11 @@ def test_server_study_with_simulated_board_and_plates(tmp_path):
         assert saved[0]["subject_id"] == "S1" and saved[0]["study_name"] == "Knee study" and saved[0]["blocks"] == 1
         assert c.get(f"{api}/studies/{saved[0]['name']}/protocol").json()["subject"]["mass_kg"] == 30
         assert c.get(f"{api}/studies/nothing.zip/protocol").status_code == 404
+        assert Path(ex["file"]).parent == tmp_path / "Sessions"                 # D64: own folder, not Logs
+        old = tmp_path / "Logs" / "S0_old_2026-11-19_1000.zip"                  # a zip saved before D64 stays importable
+        old.write_bytes(Path(ex["file"]).read_bytes())
+        assert {ex["name"], old.name} <= {x["name"] for x in c.get(f"{api}/studies").json()}
+        assert c.get(f"{api}/studies/{old.name}/protocol").json()["subject"]["mass_kg"] == 30
 
 
 def test_session_zip_name_and_ids():

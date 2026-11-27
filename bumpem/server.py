@@ -783,13 +783,16 @@ def _put_drop(q: asyncio.Queue, item: dict) -> None:
 def create_app(wd_ms: int = 1000, board: str | None = None, ui_dir: str | None = None,
                modules: str | None = None, mode: str = "production",
                settings: str | None = None, log_dir: str = "Logs", vicon: str | None = None,
-               patterns: str = "patterns") -> FastAPI:
+               patterns: str = "patterns", sessions: str | None = None) -> FastAPI:
     """ui_dir: folder with the browser UI (BumpemUI/web), served at /ui/ when it exists.
     settings: JSON file of saved board parameters (None = off). log_dir: folder for recordings.
-    vicon: Vicon address:port (or "sim") connected at startup. patterns: folder of saved perturbation patterns (D50)."""
+    vicon: Vicon address:port (or "sim") connected at startup. patterns: folder of saved perturbation patterns (D50).
+    sessions: folder for session zips (D64; None = log_dir)."""
     if mode not in MODES:
         raise ValueError(f"mode must be one of {MODES}")
     hub = Hub(wd_ms, modules, settings, log_dir, vicon)
+    sessions_dir = Path(sessions or log_dir)
+    session_dirs = [sessions_dir] + ([Path(log_dir)] if Path(log_dir).resolve() != sessions_dir.resolve() else [])   # old zips in Logs too
     store = PatternStore(patterns)
 
     @asynccontextmanager
@@ -1242,11 +1245,12 @@ def create_app(wd_ms: int = 1000, board: str | None = None, ui_dir: str | None =
         t0 = hub.study_t0 or datetime.now()
         days = sorted({t0.strftime("%Y%m%d"), datetime.now().strftime("%Y%m%d")})
         subj = st.p.subject
+        sessions_dir.mkdir(parents=True, exist_ok=True)
         res = session.export(hub.log_dir, session.zip_name(subj.subject_id, subj.study_name, t0), hub.study_stems,
                              {"protocol.json": st.protocol(), "study.json": {**st.status(), "loaded": t0.isoformat(timespec="seconds"),
                                                                              "exported": _wall(), "recordings": hub.study_stems},
                               "params.json": params, "settings.json": saved},
-                             [hub.errlog.path(d) for d in days])
+                             [hub.errlog.path(d) for d in days], out_dir=sessions_dir)
         hub.last_export = Path(res["file"])
         hub.log_command("STUDY", {"export": res["name"]})
         return res
@@ -1260,13 +1264,18 @@ def create_app(wd_ms: int = 1000, board: str | None = None, ui_dir: str | None =
 
     @app.get("/api/v1/studies")
     def studies():
-        return session.saved(hub.log_dir)
+        seen, out = set(), []
+        for d in session_dirs:
+            for s in session.saved(d) if d.is_dir() else []:
+                if s["name"] not in seen:
+                    seen.add(s["name"]); out.append(s)
+        return out
 
     @app.get("/api/v1/studies/{name}/protocol")
     def studies_protocol(name: str):
-        p = session.saved_protocol(hub.log_dir, name)
+        p = next((x for d in session_dirs if (x := session.saved_protocol(d, name)) is not None), None)
         if p is None:
-            raise ApiError("not_found", 404, f"no saved session {name!r} in the log folder")
+            raise ApiError("not_found", 404, f"no saved session {name!r} in the sessions folder")
         return p
 
     # --- live stream ---
