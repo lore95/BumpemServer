@@ -59,11 +59,9 @@ Studies with a person ran on 2026-11-19 **without the e-stop**. Do this section 
   2. Lab PC: close the server window, unzip, double-click `update.bat`, answer Y. It also creates `BumpemLab\Sessions` and moves the old session zips there.
   3. Double-click `start_server.bat`; in the browser Ctrl + Shift + R.
   4. Done when: no red line on the page about the board's control values (kff / `i_full`), and Test step 2 shows ✓.
-- [ ] 🟠 **Before every session: zero plates and sensors** · `lab`
-  1. Treadmill empty: in Nexus zero both force plates (look only in D-Flow).
-  2. BumpemActivation step 2: tick "Plates zeroed in Nexus", press Check empty plates → ✓ (each plate within ±10 N).
-  3. Ropes on and slack, board DISARMED: BumpemTest step 2 → Zero sensors → Save as default (after any rope or sensor change).
-  4. Done when: both ✓; repeat each session.
+- [ ] 🟠 **Zero the rope sensors after any rope or sensor change** · `lab`
+  1. Ropes on and slack, board DISARMED: BumpemTest step 2 → Zero sensors → Save as default.
+  2. Done when: all four read about 0 N with the ropes slack.
 - [ ] 🟠 **Rope wound neatly after any rope change** (C jumped 0–15 N while holding on 2026-11-20 because of crossed turns) · `lab`
   1. Power off. Look at each drum: turns side by side, none crossing.
   2. If crossed: unwind by hand and rewind evenly under light tension.
