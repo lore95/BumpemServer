@@ -73,35 +73,30 @@ def bed(name: str) -> cq.Workplane:
 COVERS = ["psu48_cover_1", "psu48_cover_2", "psu24_cover"]   # one tower's covers; too big for one bed together (2026-11-25)
 
 
-def write_3mf(path: Path, names: list[str]) -> None:
-    """One 3MF with each part as its own named object, side by side: the slicer arranges them onto as many plates as it needs."""
+COVERS_README = """Bump'em power supply covers - 3 parts per set (one tower)
+
+psu48_cover_1  48 V supply cover, half 1 (has the 12 mm lip)   200 x 144 x 101 mm
+psu48_cover_2  48 V supply cover, half 2                       187 x 144 x 101 mm
+psu24_cover    24 V supply cover, one piece                     140 x 110 x 78 mm
+
+Each part as STL and STEP (same geometry, mm).
+Already in print orientation: front wall on the bed. Please do not rotate.
+No supports needed.
+Material: PETG or ASA (not PLA: the supplies get warm); flame-retardant filament if the technician asks for it.
+4 walls, 20-40 % infill.
+Please print ONE set first (the 3 parts) for a test fit; 3 more sets after it fits."""
+
+
+def covers_zip(d: Path) -> Path:
+    """The print coordinator's zip (2026-11-25): each cover as its own STL + STEP, plus a README."""
     import zipfile
-    objs, items, x = [], [], 0.0
-    for i, name in enumerate(names, 1):
-        shape = READY[name]().val()
-        verts, tris = shape.tessellate(0.02, 0.1)
-        bb = shape.BoundingBox()
-        ids, pts = {}, []                                    # weld: faces are tessellated apart, slicers want one closed mesh
-        for p in verts:
-            k = (round(p.x, 3), round(p.y, 3), round(p.z, 3))
-            if k not in ids:
-                ids[k] = len(pts); pts.append(k)
-        remap = [ids[(round(p.x, 3), round(p.y, 3), round(p.z, 3))] for p in verts]
-        v = "".join(f'<vertex x="{x:.3f}" y="{y:.3f}" z="{z:.3f}"/>' for x, y, z in pts)
-        t = "".join(f'<triangle v1="{remap[a]}" v2="{remap[b]}" v3="{remap[c]}"/>' for a, b, c in tris)
-        objs.append(f'<object id="{i}" name="{name}" type="model"><mesh><vertices>{v}</vertices><triangles>{t}</triangles></mesh></object>')
-        items.append(f'<item objectid="{i}" transform="1 0 0 0 1 0 0 0 1 {x - bb.xmin:.3f} 0 0"/>')
-        x += bb.xlen + 10
-    model = ('<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" xml:lang="en-US" '
-             'xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">'
-             f'<resources>{"".join(objs)}</resources><build>{"".join(items)}</build></model>')
-    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
-        z.writestr("[Content_Types].xml", '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
-                   '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
-                   '<Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>')
-        z.writestr("_rels/.rels", '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
-                   '<Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>')
-        z.writestr("3D/3dmodel.model", model)
+    out = d / "bumpem_psu_covers.zip"
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for name in COVERS:
+            for ext in ("stl", "step"):
+                z.write(d / f"{name}.{ext}", f"bumpem_psu_covers/{name}.{ext}")
+        z.writestr("bumpem_psu_covers/README.txt", COVERS_README.replace("\n", "\r\n") + "\r\n")
+    return out
 
 
 if __name__ == "__main__":
@@ -118,14 +113,4 @@ if __name__ == "__main__":
         cq.exporters.export(wp, str(d / f"{name}.stl"))
         bb = wp.val().BoundingBox()
         print(f"{name}.stl: {len(wp.solids().vals())} parts, {bb.xlen:.0f} x {bb.ylen:.0f} x {bb.zlen:.0f} mm")
-    write_3mf(d / "psu_covers.3mf", COVERS)
-    row, x = [], 0.0                                         # same 3 covers side by side as one STL / STEP (slicer: split to objects)
-    for name in COVERS:
-        wp = READY[name]()
-        bb = wp.val().BoundingBox()
-        row.append(wp.translate((x - bb.xmin, -bb.center.y, 0)).val())
-        x += bb.xlen + 10
-    both = cq.Workplane("XY").newObject([cq.Compound.makeCompound(row)])
-    for ext in ("stl", "step"):
-        cq.exporters.export(both, str(d / f"psu_covers.{ext}"))
-    print(f"psu_covers.3mf / .stl / .step: {', '.join(COVERS)}, {x - 10:.0f} mm in a row")
+    print(f"{covers_zip(d).name}: {', '.join(COVERS)}, STL + STEP each, README")
