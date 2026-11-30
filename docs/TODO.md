@@ -110,9 +110,6 @@ Studies with a person ran on 2026-11-19 **without the e-stop**. Do this section 
   2. Done when: Claude has decided on oversampling.
 
 ## 3 · Software (Claude, on the Mac)
-- [ ] 🟠 **Try the step-by-step pages, then remove the classic ones** · `Mac`
-  1. You: use BumpemTest and BumpemActivation (and the Gait check) on the test server; tell Claude what is missing.
-  2. Claude: removes BumpemTestClassic.html and BumpemActivationClassic.html once you are happy.
 - [ ] 🟠 **Participant ID must contain a digit** (2026-11-19: "Carlo" ended up in every file name) · `Claude`
   1. Server: refuse a `subject_id` without a digit (API.md first); BumpemSetUp says why.
   2. Done when: "Carlo" is refused, "S014" accepted.
@@ -163,6 +160,7 @@ Handoff with the whole plan, draft protocol and Lua script: `docs/treadmill-plan
   2. Claude: Teensy pin 2 is free (3.3 V max: a divider for 5 V).
 
 ## Done (recent first)
+- [x] Step-by-step pages approved, classic pages removed (2026-11-30)
 - [x] Sessions folder `BumpemLab\Sessions` (D64); step-by-step Test and Activation pages with vertical tabs (U35–U37); empty-plate check (D63); kff / `i_full` check (D62) (2026-11-27, Mac)
 - [x] Start refused on an odd gait pattern (D61); walking steps across the middle (D60); lab week guide removed (2026-11-25)
 - [x] Ticked on the checklist 2026-11-25: 20 A settings seen on the lab PC's page (kff 0.9, `i_full` 20 …), sensors zeroed, ropes wound neatly, both repos pushed, `open_loop_test.sh` edit settled, the STOP 51 s into the 2026-11-19 running recording answered (no note)
