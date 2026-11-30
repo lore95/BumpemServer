@@ -35,6 +35,10 @@ force_logger_cal.json
 # handbook build products (rebuild: docs/handbook/README.md)
 docs/handbook/*.zip
 docs/handbook/*.pdf
+docs/handbook/*.aux
+docs/handbook/*.log
+docs/handbook/*.out
+docs/handbook/*.toc
 
 # unzipped print jobs (send the zip)
 hardware/enclosures/out/bumpem-druckauftrag-*/
