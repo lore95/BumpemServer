@@ -51,12 +51,12 @@ electrician work only. The chopper holds its charge: before touching the 48\,V s
 \toprule
 Part & Version and how to check it \\
 \midrule
-Firmware & v1.0.0, protocol 1 (\cmd{bumpem info} prints \cmd{proto=1,fw=1.0.0}) \\
-Server & 0.4.0 (\cmd{GET /api/v1/info} prints \cmd{"server": "0.4.0"}) \\
+Firmware & v1.0.1, protocol 1 (\cmd{bumpem info} prints \cmd{proto=1,fw=1.0.1}) \\
+Server & 0.6.0 (\cmd{GET /api/v1/info} prints \cmd{"server": "0.6.0"}) \\
 Repositories & \fillin{git tag of both repos, e.g.\ \cmd{v2026-10-14}} \\
-ESCON configuration & \file{escon/moduleA_left_2026-10-01.edc}, auto-tuned per driver \\
+ESCON configuration & \file{escon/module<X>_<side>_2026-11-20_20A.edc}, one per driver (auto-tuned, 3.3\,V = 20\,A) \\
 Carrier board & v1, \file{hardware/carrier/fab/bumpem-carrier-gerbers.zip} \\
-Printed holders & \file{hardware/enclosures/out/*.stl}, \cmd{KEY\_CLEAR} 0.2\,mm \\
+Printed holders & \file{hardware/enclosures/out/*.stl}, \cmd{KEY\_CLEAR} 0.2\,mm; carrier plate with 19\,mm standoffs; supply covers \\
 \bottomrule
 \end{tabularx}
 \end{table}

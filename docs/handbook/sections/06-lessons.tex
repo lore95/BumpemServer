@@ -17,15 +17,22 @@ Module C reads $\approx$ 73\,N at rest & white ground wire cut & A floating grou
 Tower B broken & old 48\,V supply faulty (white residue); chopper at 75\,V instead of 55\,V & Check the chopper DIP on every tower. \\
 Tower B: enable ignored, USB not seen & ESCON control side faulty (power stage passed meter tests) & Swap test: A's ESCON worked on the same PC and cable. \\
 Closed loop held $\approx$ 15\,N instead of 2\,N after a replug & parameters reset to firmware defaults (kff 7.5, baseline 5, no offsets) & Fixed: the server reapplies \file{settings.json} at every connect. \\
+Every pull fell short (100\,N asked, 58--91\,N delivered) & DAC full scale = 3.3\,V on an ESCON scaled 0--10\,V = 0--30\,A: at most 9.9\,A & Check the driver's set-value scaling against \cmd{i\_full}; now 3.3\,V = 20\,A on all four (D55). \\
+C and D lose force at 75--100\,N, B creeps at 120\,N & drums slip on the aluminium drive shafts & Marker line across shaft, collar and drum before trusting a force; steel shafts (TODO). \\
+DAC in the carrier board's socket, setpoint wrong & the board's DAC footprint has its two rows swapped & Check a footprint's pin order against the real breakout before soldering (D52). \\
+Running: stride counted at half its length & the runner lands on both belts; per-belt detection splits each step & Running steps on both belts summed (D57). \\
+Walking: a step missed after a step across the middle & that belt never unloads below the foot-off threshold & A sharp rise on a loaded belt is a step; side from the alternation (D60). \\
+Plates read $-22$ / $-70$\,N empty & plates not zeroed in Nexus & Zero in Nexus before every session; the study page checks it (D63). \\
+A first name in every file name & the participant ID field was free text & IDs only (S014); never names in files or git. \\
 \end{longtable}
 }
 
 \subsection{Open decisions}
 \begin{itemize}
-\item \cmd{i\_full} 9.9 (real ESCON scaling) and \cmd{kt} 0.231 (datasheet), after reading the configs of
-C and D and the closed-loop tests.
+\item Steel drive shafts (ready cut 3/8\,in or a 1\,m rod), then raise the force limits.
+\item \cmd{kt} 0.1524 (Stanford) vs the auto-tuned 0.219--0.226\,Nm/A of our motors.
 \item Firmware boots with \cmd{ch\_D} = 0; the server switches it on. Changing the default needs a protocol
 update and a re-flash.
-\item Ropes are worn: choose a low-stretch rope with the breakaway as the weakest link.
+\item Tower B: buy a 100\,kg load cell like the others, or keep the 200\,kg one.
 \item Fail-safe e-stop (needs extra hardware).
 \end{itemize}

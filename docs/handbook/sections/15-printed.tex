@@ -2,14 +2,14 @@
 These holders are ours (not Stanford's): they put the amplifier and both supplies on the tower profile
 instead of on the floor or on tape. If you build a tower from scratch, you can mount them before the
 cabling. Files: \file{hardware/enclosures/out/}; overview with pictures and mounting steps:
-\file{hardware/enclosures/out/fit_check.pdf} and \file{parts-overview.pdf}.
+\file{parts-overview.pdf} and \file{assembly-guide.pdf}; what each file is: \file{hardware/enclosures/README.md}.
 
 \subsection{Print}
 \begin{enumerate}
 \item PETG or ASA, \textbf{flat, key side down} as exported. Supports from the build plate under the plate wings (2.5\,mm, the face against the profile, so a rough finish is fine) and under the DIN rail's flanges. Do not stand the parts on their end: our first version did, and it toppled halfway.
-\item Print \file{fit_check.stl} first: one test plate and one of each holder on one bed (174$\times$170\,mm, 18\,mm high).
+\item For a new profile, print a fit check first: \cmd{python} \file{fit_check.py} makes \file{fit_check.stl}, one test plate and one of each holder on one bed (174$\times$170\,mm, 18\,mm high). On the IBMS towers the 0.2\,mm key fits (2026-10-22).
 \item Push the test plate into a profile slot. It should slide in without play. If it is too tight or loose,
-print \file{test_fit.stl} (clearance 0.1 / 0.2 / 0.3\,mm per side, marked with 1 / 2 / 3 notches), set
+make and print \file{test_fit.stl} (\cmd{python} \file{test_fit.py}; clearance 0.1 / 0.2 / 0.3\,mm per side, marked with 1 / 2 / 3 notches), set
 \cmd{KEY\_CLEAR} in \file{tower.py} to the best one and run \cmd{python make\_stl.py} again.
 \item Print one set per tower: \file{iaa100_din_mount.stl}, \file{rs15_plate.stl},
 \file{rsp2000_brackets.stl} (bracket A and B). The 48\,V supply weighs 1.95\,kg and gets warm: its brackets in
@@ -38,6 +38,15 @@ T-nut (probably M6$\times$16; confirm on the test print).
 Keep these dimensions if the part is changed for printing: key 9.6$\times$2.5\,mm, 5\,mm plate under the M6 heads, hole positions, DIN rail 35$\times$7.5\,mm with 1\,mm flanges, 10\,mm pad on the 48\,V brackets.
 
 \textbf{Check:} push each device by hand: nothing moves; the supply's fans are not blocked.
+
+\subsection{Touch covers for the supplies}
+Slotted boxes over the 48\,V and 24\,V supplies so nobody touches the 230\,V terminals by mistake (D59). The
+48\,V cover comes in two halves (375\,mm is longer than the printer bed), joined by a lip; both covers screw
+only to the two side faces next to the supply (M6$\times$16 and drop-in T-nuts, 12 per tower) and leave a
+50$\times$30\,mm cable opening at each end. Print file for the coordinator:
+\file{hardware/enclosures/out/bumpem_psu_covers.zip} (each part as STL and STEP, with a README): front wall
+on the bed, no supports, PETG or ASA (ask the technician whether flame-retardant filament is needed). Fit
+one set with the power strip unplugged before printing the other three.
 
 \begin{figure}[H]\centering
 \begin{minipage}{0.32\linewidth}\centering\includegraphics[width=\linewidth]{figures/render-iaa100.png}\\\scriptsize IAA100 on its DIN rail\end{minipage}\hfill

@@ -4,6 +4,8 @@
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern}
+\usepackage{microtype}
+\DisableLigatures[-]{encoding = T1, family = tt*}   % --board prints as two dashes
 \usepackage[margin=2.2cm]{geometry}
 \usepackage{graphicx}
 \usepackage{amsmath}
@@ -46,6 +48,7 @@
 \author{Lorenzo Lucchini}
 \date{Status: 14 October 2026}
 
+\emergencystretch=3em   % long file names: stretch the line instead of running into the margin
 \begin{document}
 \maketitle
 

@@ -73,24 +73,24 @@ everything else exists once per module.}
 \label{fig:chain}
 \end{figure}
 
-\subsection{State on 14 October 2026}
+\subsection{State on 30 November 2026}
 \begin{table}[H]\centering
 \begin{tabularx}{\linewidth}{lX}
 \toprule
-Module & State \\
+Part & State \\
 \midrule
-A (left)  & Works open loop and closed loop (held 2\,N on 6 Oct). \\
-B (front) & Former broken tower. Chopper, motor and new 48\,V supply checked OK. Its ESCON is faulty
-            (enable ignored, USB not recognised); replacement ordered 7 Oct, not yet arrived. \\
-C (right) & Works open loop. Force reading invalid (about 73\,N at rest) because of a cut ground wire;
-            repaired when the cables move to the carrier board. \\
-D (back)  & Works open loop and closed loop (held 2\,N on 6 Oct). \\
-\midrule
-Control board & Teensy and DAC still on a breadboard. Carrier PCB being made by the HS Offenburg
-            makerspace (expected 16 Oct). \\
-Safety    & Hardware e-stop not wired yet: the power strip switch is the only stop for the motors. \\
-Software  & Firmware v1 on the Teensy; server 0.4.0 and UI tested on the simulator and partly on the real board.
-            Gait-triggered perturbations (PTO), trials and live Vicon are not built yet. \\
+Towers A--D & All four pull, closed loop, on the 20\,A current range (ESCON 3.3\,V = 20\,A, kff 0.9, kp 0.08,
+              kd 0.2). The aluminium drive shafts slip at high force (C at 75\,N, D at 100\,N): until steel
+              shafts are fitted A, B, D pull at most 50\,N, C at most 20\,N (\file{docs/tower-limits.md}). \\
+Control board & Carrier PCB (JLCPCB) with the Teensy and the DAC in sockets, the DAC plugged in underneath
+              (Sect.~\ref{sec:carrier}). \\
+Sensors       & All four load cells calibrated with weights; tower B has a 200\,kg cell (noisier). \\
+Lab PC        & Offline install in \file{BumpemLab}, Teensy on USB, Vicon force plates over the network,
+              clocks in sync. \\
+Software      & Gait-triggered studies (walking and running), patterns, delay test, gait check,
+              step-by-step pages; first studies with a person on 19 November. \\
+Safety        & Hardware e-stop \textbf{not wired yet}: nobody in the harness until it is
+              (\file{docs/TODO.md}, section 1). Printed touch covers for the supplies being printed. \\
 \bottomrule
 \end{tabularx}
 \caption{Status. The live version is in \file{docs/STATUS.md} and \file{docs/TODO.md}.}

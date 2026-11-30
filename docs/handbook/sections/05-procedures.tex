@@ -18,16 +18,16 @@ answers.
 \item \cmd{bumpem serve --testing ...}, testing page, 48\,V on, one module at a time: Pull 5\,N then 10\,N,
 400--500\,ms. Only that module's rope moves.
 \item With 24\,V on and ropes slack: each module reads a few N; pulling a rope by hand moves only its own
-reading (\file{scripts/force_check.py}).
+line in the live plot (Test pulls, any step).
 \end{enumerate}
 
 \subsection{Closed loop}
 \begin{enumerate}
-\item Production page, connect, ropes slack: \emph{Zero sensors}.
-\item Set a low feedforward (e.g.\ \cmd{kff} 2) and baseline 2\,N, \cmd{fmax\_n} 40, then \emph{Save as
-default} so a replug keeps them.
-\item Nobody in the harness. Arm one module at a time; it should hold 2--5\,N.
-\item \emph{Record}, then perturbations of 10\,N, then 20\,N. Compare target and measured in the CSV.
+\item Test pulls, step 2 (Check settings): the line must be green (\cmd{i\_full} 20, kff 0.9, kp 0.08, kd 0.2).
+Ropes slack: \emph{Zero sensors}, then \emph{Save as default} so a replug keeps them.
+\item Nobody in the harness, ropes on a solid anchor. Arm: each rope holds the 4\,N rest tension.
+\item \emph{Record}, then perturbations of 10\,N, then 20\,N. Compare target and measured in the CSV, or run
+the Delay test page, which reports how much of the target each tower delivers.
 Reference values from the thesis: 100\,N target $\rightarrow$ peak 96.7 $\pm$ 12.3\,N, rise time (to 80\,\%)
 36 $\pm$ 5\,ms (\file{docs/knowledge/results.md}).
 \end{enumerate}
@@ -37,9 +37,10 @@ Configuration is done once per driver with ESCON Studio (Windows, USB on J7). No
 \begin{enumerate}
 \item Enable wire (J5 pin 2) unplugged, rope slack or off the drum, nobody near the tower.
 \item USB in first, then 48\,V on. Open ESCON Studio; the controller appears.
-\item Load a parameter file from \file{escon/} (module A's is the reference: current mode, enable on
-DigIN2, setpoint on AnIN2, 0--10\,V = 0--30\,A). \emph{Download parameters} writes it into the
-controller.
+\item Load that driver's own file from \file{escon/} (\file{module<X>_<side>_2026-11-20_20A.edc}: current
+mode, enable on DigIN2, setpoint on AnIN2, 0\,V = 0\,A and 3.3\,V = 20\,A, so the DAC's full scale is 20\,A).
+\emph{Download parameters} writes it into the controller. The board's \cmd{i\_full} must be 20 to match;
+the server refuses to arm otherwise (D62).
 \item \emph{Regulation Tuning} (auto-tuning) with the motor free to turn: adapts the gains to that motor.
 \item \emph{Store Parameters}, otherwise the driver forgets everything at power-off. Power-cycle and check
 the values in the Controller Monitor.
@@ -55,8 +56,16 @@ Hang 6, 8 and 12\,kg (58.9, 78.5, 117.7\,N). First check with a meter that the a
 $\leq$ 3.3\,V at the hardest pull (IAA100 DIP switches and zero/span pots). Small errors are corrected in
 software with \cmd{gain\_X} and \cmd{offset\_X}; save them with \emph{Save as default}.
 
+\subsection{Running a session}
+Switching on, test pulls, a study step by step, switching off and what to do when something goes wrong:
+\file{docs/operator-guide.md} (PDF in every lab bundle). What still has to be done, with instructions:
+\file{docs/TODO.md}.
+
 \subsection{Safety rules}
 \begin{itemize}
+\item Force limits until steel drive shafts are fitted: A, B, D at most 50\,N per pull, C at most 20\,N; the
+board refuses more than 75\,N (\file{docs/tower-limits.md}).
+\item Participant IDs only (e.g.\ S014), never names: the ID is in every file name.
 \item The GRAIL treadmill e-stop stays the primary stop. Stop the treadmill \emph{before} Release or STOP:
 both drop the rope tension.
 \item First tests on any module: nobody attached, hand on the power strip switch.

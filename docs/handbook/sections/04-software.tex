@@ -27,7 +27,7 @@ Why this split (\file{docs/DECISIONS.md} D6, D9, D10):
 e-stop, watchdog). It knows channels, forces and times, nothing about angles or gait.
 \item The \textbf{server} is the only program that opens the serial port, so the stop command can never be
 blocked by another program (the old MATLAB + serial monitor setup had exactly that problem). It turns
-angles into per-module forces and will schedule gait-triggered perturbations.
+angles into per-module forces, detects steps on the treadmill plates and schedules gait-triggered perturbations.
 \item The \textbf{UI} is replaceable. It uses only the HTTP API, never the Python code. Closing the browser
 changes nothing on the board.
 \item Everything runs without hardware: \file{bumpem/sim.py} is a simulated board that speaks the same
@@ -56,19 +56,19 @@ sensor is ignored. ``Armed'' does not mean ``closed loop''; the gains decide.
 \begin{table}[H]\centering\small
 \begin{tabularx}{\linewidth}{lllX}
 \toprule
-Parameter & Default & Used on 6 Oct & Meaning \\
+Parameter & Firmware default & Lab (saved) & Meaning \\
 \midrule
-\cmd{kp\_track}, \cmd{kd\_track} & 0.24, 3.5 & default & PD gains while holding baseline \\
-\cmd{kp\_pulse}, \cmd{kd\_pulse} & 0.24, 3.5 & default & PD gains during a pulse \\
-\cmd{kff} & 7.5 & 2 & feedforward multiplier (Stanford: 1) \\
+\cmd{kp\_track}, \cmd{kd\_track} & 0.24, 3.5 & 0.08, 0.2 & PD gains while holding baseline \\
+\cmd{kp\_pulse}, \cmd{kd\_pulse} & 0.24, 3.5 & 0.08, 0.2 & PD gains during a pulse \\
+\cmd{kff} & 7.5 & 0.9 & feedforward multiplier (Stanford: 1) \\
 \cmd{rc}, \cmd{kt} & 0.01905, 0.1524 & default & drum radius (m), torque constant \\
-\cmd{i\_full} & 30 & default & current at DAC full scale (real: 9.9\,A, Sect.~2) \\
-\cmd{baseline\_n} & 5 & 2 & holding tension, N \\
-\cmd{fmax\_n} & 200 & 40 & largest allowed target, N (hard ceiling 200) \\
-\cmd{fault\_n}, \cmd{fault\_ms} & 195, 20 & default & over-force fault \\
+\cmd{i\_full} & 30 & 20 & current at DAC full scale: must match the ESCONs (3.3\,V = 20\,A, D55) \\
+\cmd{baseline\_n} & 5 & 4 & holding tension, N \\
+\cmd{fmax\_n} & 200 & 79 & largest allowed target, N (75\,N pull + 4\,N rest until the steel shafts, D56) \\
+\cmd{fault\_n}, \cmd{fault\_ms} & 195, 20 & 200, 20 & over-force fault \\
 \cmd{filter\_hz}, \cmd{d\_window} & 0, 1 & default & force filter (0 = off), derivative window \\
 \cmd{ch\_A}\ldots\cmd{ch\_D} & 1,1,1,0 & set by server & module enabled \\
-\cmd{gain\_X}, \cmd{offset\_X} & 1, 0 & offsets zeroed & per-sensor calibration \\
+\cmd{gain\_X}, \cmd{offset\_X} & 1, 0 & calibrated (A 1.013, B 2.075, C 0.953, D 0.998) & per-sensor calibration \\
 \cmd{wd\_ms} & 0 & 1000 (server) & watchdog: no message for this long $\rightarrow$ abort pulse \\
 \bottomrule
 \end{tabularx}
@@ -88,7 +88,7 @@ Install once (conda env \cmd{BumpemHome} on the lab Mac):
 \begin{lstlisting}
 cd BumpemServer
 pip install -e ".[server,dev]"
-pytest                      # 61 tests, no hardware needed
+pytest                      # about 110 tests, no hardware needed
 \end{lstlisting}
 
 \begin{table}[H]\centering\small
@@ -103,40 +103,46 @@ Module & Role \\
 \file{geometry.py} & angle $\rightarrow$ per-module amplitudes \\
 \file{datalog.py} & CSV recordings \\
 \file{cli.py} & the \cmd{bumpem} command \\
-\file{gait.py}, \file{experiment.py}, \file{recovery.py}, \file{vicon.py} & foot-strike detection (port of the MATLAB script, not yet validated), trial sequences, balance-recovery hook, Vicon client (stub) \\
+\file{vicon.py}, \file{clocksync.py} & Vicon DataStream reader (own process), simulated and replayed plates; every clock mapped onto the PC's \\
+\file{gait.py} & step detection: walking per belt plus steps across the middle and the left/right alternation (D60); running on both belts summed (D57) \\
+\file{study.py}, \file{patterns.py} & study runner: gait pattern, blocks, perturbation at a gait phase; saved patterns \\
+\file{gaitcheck.py} & live detection for a video check (D58) \\
+\file{session.py}, \file{errlog.py}, \file{delays.py} & session zips (\file{BumpemLab\textbackslash Sessions}), error log, delay report \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\paragraph{Starting the server.}
+\paragraph{Starting the server.} On the lab PC: \file{start_server.bat} (Teensy on COM3, Vicon at
+\cmd{192.168.1.60:801}, retried every 5\,s). On the Mac:
 \begin{lstlisting}
-bumpem serve --board /dev/cu.usbmodem169222501 --modules ACD   # production (default)
-bumpem serve --testing --board /dev/cu.usbmodem169222501       # one test pull per motor
-bumpem serve --board sim                                        # no hardware
+bumpem serve --board /dev/cu.usbmodem169222501 --vicon 192.168.1.60:801   # production (default)
+bumpem serve --board sim --vicon sim                                       # no hardware
+bumpem serve --board sim --vicon replay:walking_1.7ms                      # a recorded participant
+bumpem serve --testing --board PORT                                        # one test pull per motor
 \end{lstlisting}
-Then open \url{http://127.0.0.1:8000/} (UI) or \url{http://127.0.0.1:8000/docs} (try every endpoint).
-Options: \cmd{--modules} (mounted modules; use \cmd{ABCD} once tower B runs), \cmd{--settings}
-(default \file{settings.json}), \cmd{--log-dir} (default \file{Logs/}), \cmd{--wd-ms} (board watchdog,
-default 1000), \cmd{--host} (default 127.0.0.1, this PC only), \cmd{--ui}. The API has no login: the server runs on the PC the operator uses (or on the Vicon PC), and a \cmd{--host} other computers can reach is refused unless \cmd{--allow-network} is given (D22).
+Then open \url{http://127.0.0.1:8000/ui/} (pages) or \url{http://127.0.0.1:8000/docs} (try every endpoint).
+Options: \cmd{--modules} (default \cmd{ABCD}), \cmd{--settings} (default \file{settings.json}, written to the
+board at every connect), \cmd{--log-dir} (default \file{Logs/}), \cmd{--sessions} (default \file{../Sessions}),
+\cmd{--patterns}, \cmd{--wd-ms} (board watchdog, default 1000), \cmd{--host} (default 127.0.0.1, this PC
+only), \cmd{--ui}. The API has no login: the server runs on the PC the operator uses, and a \cmd{--host}
+other computers can reach is refused unless \cmd{--allow-network} is given (D22).
 
 \begin{table}[H]\centering\small
-\begin{tabularx}{\linewidth}{llX}
+\begin{tabularx}{\linewidth}{lX}
 \toprule
-Method & Path (\cmd{/api/v1/...}) & Does \\
+Group (\cmd{/api/v1/...}) & Does \\
 \midrule
-GET/POST & \cmd{info}, \cmd{ports}, \cmd{connect}, \cmd{disconnect} & connection (\cmd{\{"port":"sim"\}} for the simulator) \\
-GET/PATCH & \cmd{status}, \cmd{params} & board state, read/change parameters \\
-POST & \cmd{arm}, \cmd{release}, \cmd{abort}, \cmd{estop}, \cmd{clear} & state changes \\
-POST & \cmd{pulse} & one pulse, amplitudes per module \\
-POST & \cmd{perturbation} & one pulse by angle + resultant amplitude \\
-GET & \cmd{geometry} & module angles, reachable directions \\
-GET/POST/DELETE & \cmd{settings} & saved parameters, reapplied at every connect \\
-GET/POST & \cmd{log}, \cmd{log/start}, \cmd{log/stop} & recording to \file{Logs/force_*.csv} + \file{events_*.csv} \\
-POST & \cmd{test/pull} & testing mode only: one open-loop pull on one module \\
-WS & \cmd{stream} & live telemetry (30\,Hz for display) and events; accepts \cmd{\{"type":"estop"\}} \\
+\cmd{connect}, \cmd{status}, \cmd{params}, \cmd{settings} & board connection, state, parameters, saved settings \\
+\cmd{arm}, \cmd{release}, \cmd{estop}, \cmd{clear} & state changes; Arm is refused when the control values are wrong (D62) \\
+\cmd{pulse}, \cmd{perturbation}, \cmd{geometry} & one pull per tower, or by angle and resultant force \\
+\cmd{vicon}, \cmd{vicon/zero-check}, \cmd{sync} & force plates, empty-plate check (D63), clocks and connection alerts \\
+\cmd{study}, \cmd{study/gait}, \cmd{study/start}, \cmd{study/export}, \cmd{studies} & studies: load, gait pattern, run, session zip, saved sessions \\
+\cmd{patterns}, \cmd{gaitcheck} & saved patterns; live step detection \\
+\cmd{log}, \cmd{log/delay}, \cmd{errors} & recordings, delay report, error log \\
+\cmd{stream} (WebSocket) & live forces, plates, steps and events; accepts \cmd{\{"type":"estop"\}} \\
 \bottomrule
 \end{tabularx}
-\caption{Implemented endpoints (\file{docs/API.md}). Errors come back as
+\caption{Endpoints by group; every call with its body and errors: \file{docs/API.md}. Errors come back as
 \cmd{\{"error":\{"code":...,"message":...\}\}}; \cmd{board\_lost} (503) means the USB link is gone: replug,
 then Disconnect and Connect.}
 \end{table}
@@ -150,35 +156,35 @@ webwrite('http://127.0.0.1:8000/api/v1/perturbation', struct('angle_deg', 135, .
 
 \subsection{Browser UI}
 Plain HTML, CSS and JavaScript in \file{BumpemUI/web}, no build step, works offline. The server serves it
-at \cmd{/ui/}. Two pages, matching the server mode:
+at \cmd{/ui/}; the home page has a tile per page:
 \begin{itemize}
-\item \textbf{Testing} (\file{testing.html}, \cmd{--testing}): per motor a force and a duration, then
-\emph{Pull}. No arming, no constant tension. Use it to check that each rope moves after any wiring change.
-\item \textbf{Production} (\file{index.html}, default): Connect, Arm, Release, Clear; direction dial
-(grey = no mounted module can pull that way); perturbation amplitude, ramps, duration, delay with a profile
-preview; board settings (baseline, max force, feedforward gain, channels); \emph{Zero sensors} (2\,s mean
-$\rightarrow$ offsets, ropes slack); \emph{Save as default}; \emph{Record} with a label; live force plot
-(measured solid, target dashed); gait-phase picker (disabled until the server has PTO).
+\item \textbf{Create a pattern} (\file{BumpemPattern}): directions and step gaps every participant gets.
+\item \textbf{Set up a study} (\file{BumpemSetUp}): participant, blocks, speeds, forces; import a CSV, a
+\file{protocol.json} or a saved session; \emph{Start the study}.
+\item \textbf{Run the study} (\file{BumpemActivation}) and \textbf{Test pulls} (\file{BumpemTest}): step by
+step, one step's controls at a time as vertical tabs, the rope and plate forces always beside them
+(Fig.~\ref{fig:ui-flow}).
+\item \textbf{Delay test}, \textbf{Gait check}, \textbf{Calibrate sensors}, and the \textbf{Motor test}
+page of testing mode.
 \end{itemize}
+Every field has a \textbf{?} with what it means, often with a live diagram. A red line under the title on
+every page says what is missing: Teensy or Vicon not connected, or the board's control values wrong.
 \textbf{STOP} (red button or the Esc key) is on every page. STOP and Release drop rope tension: stop the
-treadmill first unless it is an emergency.
+treadmill first unless it is an emergency. How to use the pages in a session:
+\file{docs/operator-guide.md}.
 
 \begin{figure}[H]\centering
-\includegraphics[width=\linewidth]{figures/ui-production.png}
-\caption{Production page, 5 Oct 2026, B not installed so the front half of the dial is grey. The red
-timeout under the button was the faulty USB socket, solved on 6 Oct.}
+\includegraphics[width=\linewidth]{figures/ui-study-flow.png}
+\caption{Run the study, step 4 (gait pattern) open, on the simulator with a recorded walking participant.}
+\label{fig:ui-flow}
 \end{figure}
 
-\subsection{Not built yet}
-\begin{enumerate}
-\item \textbf{PTO}: perturb a set time or gait-cycle percentage after a foot strike (needs gait events,
-first replayed, then from Vicon).
-\item \textbf{Trials}: blocks, shuffled directions, 50--75 steps between perturbations, baseline from the
-first 3\,s, logs. The schema is already proposed in \file{docs/API.md} (\cmd{planned}).
-\item \textbf{Vicon live} on the lab PC (DataStream SDK) and the lab's balance-recovery algorithm
-(\file{bumpem/recovery.py}, search \cmd{TODO(recovery)}).
-\item Validate \file{bumpem/gait.py} against a recorded MATLAB log before live use.
-\end{enumerate}
+\subsection{Built since October, and still open}
+Built: live Vicon plates with clock sync (D31--D49); studies with gait patterns, blocks and patterns (D44,
+D50); step detection for walking and running (D57, D60) and a gait check page (D58); delay test and report
+(D51); session zips (D53, D64); the 20\,A current range (D55) with the 75\,N cap (D56); checks before Start
+(gait pattern D61, control values D62, empty plates D63). Still open, with instructions: \file{docs/TODO.md}
+(e-stop, steel shafts, the video check of the step detection, delay report fixes).
 
 \subsection{How to change things}
 \begin{itemize}

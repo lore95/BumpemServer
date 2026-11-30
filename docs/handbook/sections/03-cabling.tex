@@ -164,6 +164,13 @@ voltage, an unplugged input reads 0\,N, and an amplifier set above 3.3\,V cannot
 amplifier can only be set to 0--10\,V, change the pair to a divider (e.g.\ 22\,k$\Omega$ / 10\,k$\Omega$) and
 recalibrate.
 
+\paragraph{As built (differs from the files).} D1--D4 hold 1\,M$\Omega$ to 3.3\,V instead of the BAT85 and
+R5--R8 are empty, on purpose: a loose force cable then reads about 200\,N and the board faults instead of
+pulling (D23). The DAC footprint's two rows are swapped on the board (D52): the 2$\times$6 sockets are
+soldered on the \textbf{bottom} and the DAC plugs in from below, chip facing away from the board; never plug
+it in face up on the top. The printed carrier plate has 19\,mm standoffs for it. Fix the rows in
+\file{gen_carrier.py} before ordering the board again.
+
 \paragraph{Changing the board.} Never edit the KiCad files by hand; they are generated. Connections and
 values: \file{netlist.py}; placement and routing: \file{gen_carrier.py}; schematic: \file{gen_schematic.py}.
 Run \cmd{./build.sh} (KiCad 8): it must report 0 ERC, 0 DRC and 0 parity violations, and it rewrites the

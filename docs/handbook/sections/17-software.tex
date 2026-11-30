@@ -23,18 +23,25 @@ conda activate BumpemHome          # in every new terminal
 cd IBMS_Offenburg/BumpemServer
 pip install -e ".[server,dev]"
 pip install platformio
-pytest                             # 61 passed
+pytest                             # about 110 passed
 \end{lstlisting}
 \end{enumerate}
 
+\subsection{The lab PC}
+The lab PC (Windows, offline) does not use git or conda: on the Mac, \file{scripts/build_bundle.sh} makes a
+bundle in \file{bumpemInstallation/} (Python installer, packages, both repos, launchers,
+\file{OPERATOR_GUIDE.pdf}); copy it with a USB stick, unzip into \file{BumpemLab}, run \file{1_install.bat}
+once, then \file{start_server.bat}. Updates: \file{scripts/build_bundle.sh} \cmd{--update}, then \file{update.bat} on
+the PC (keeps settings, calibration, Logs, patterns, Sessions). Details: \file{scripts/bundle/README.txt}.
+
 \subsection{Run the server locally, without hardware}
 \begin{lstlisting}
-bumpem serve --board sim
+bumpem serve --board sim --vicon sim
 \end{lstlisting}
-Open \url{http://127.0.0.1:8000/} in Chrome or Firefox. \emph{Connect}, \emph{Arm}, \emph{Perturb now}: the
-live plot shows a pulse. The server only accepts connections from this computer and has no login (Sect.~\ref{sec:software}): run the browser on the same PC. \url{http://127.0.0.1:8000/docs} lists every API call. Stop the server with Ctrl+C.
+Open \url{http://127.0.0.1:8000/ui/} in Chrome or Firefox, then Test pulls: step 3 \emph{Arm}, step 4
+\emph{Perturb now}: the live plot shows a pulse. The server only accepts connections from this computer and has no login (Sect.~\ref{sec:software}): run the browser on the same PC. \url{http://127.0.0.1:8000/docs} lists every API call. Stop the server with Ctrl+C.
 
-\textbf{Check:} 61 tests pass and the simulated pulse appears in the plot.
+\textbf{Check:} all tests pass and the simulated pulse appears in the plot.
 
 \subsection{Flash the Teensy}
 Ask the project lead first: flashing erases what is on the Teensy.
@@ -62,11 +69,11 @@ Order: USB, then 24\,V, then the tower's 48\,V. Nobody near the ropes. On the te
 bumpem serve --board PORT --modules ABCD
 \end{lstlisting}
 \begin{enumerate}
-\item Connect. Ropes slack: \emph{Zero sensors}.
-\item Settings: feedforward gain (\cmd{kff}) 2, baseline 2\,N, max force 40\,N. \emph{Save as default}
-(the server writes them to the board at every connect).
-\item Arm: each rope holds about 2\,N. \emph{Record}, perturbation 10\,N, stop recording: the CSV is in
-\file{BumpemServer/Logs/}.
+\item Test pulls, step 2: the control check is green (\cmd{i\_full} 20, kff 0.9, kp 0.08, kd 0.2, max force
+79\,N; the lab's \file{settings.json} has them). Ropes slack: \emph{Zero sensors}, \emph{Save as default} (the
+server writes them to the board at every connect).
+\item Step 3: Arm: each rope holds the 4\,N rest. \emph{Record}; step 4: perturbation 10\,N; step 5: Stop
+rec: the CSV is in \file{BumpemServer/Logs/}.
 \item STOP (red button or Esc) and Release drop the rope tension: with a subject on the treadmill, stop the
 treadmill first.
 \end{enumerate}
@@ -74,12 +81,10 @@ treadmill first.
 \subsection{You have reached the current version when}
 \begin{enumerate}
 \item every tower passes the test pull;
-\item at rest each force reads a few N and a hand pull changes only its own reading
-(\file{scripts/force_check.py});
+\item at rest each force reads a few N and a hand pull changes only its own line in the live plot;
 \item 6 / 8 / 12\,kg on each load cell read within about 2.5\,\% (Sect.~\ref{sec:calibration});
 \item after a Teensy replug and Connect, the saved settings are back;
 \item each tower holds 2\,N armed and a recorded 10\,N perturbation is in \file{Logs/};
 \item the e-stop switches every ESCON off.
 \end{enumerate}
-State on 14 October 2026: item 1 passed on A, C and D; A and D held 2\,N. Items 2--4, 6 and recording on the
-real board are still open; tower B's new ESCON arrived on 15 October and is being set up.
+State on 30 November 2026: items 1--5 passed on all four towers; item 6 is open (e-stop not wired yet).
