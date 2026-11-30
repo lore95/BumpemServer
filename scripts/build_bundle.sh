@@ -49,6 +49,7 @@ fi
 
 "$PY" "$HERE/scripts/install_guide.py" >/dev/null       # INSTALL_GUIDE.pdf (not in git)
 cp "$HERE/docs/operator-guide.pdf" "$OUT/OPERATOR_GUIDE.pdf"   # running a session (docs/operator-guide.md)
+cp "$HERE/docs/data-guide.pdf" "$OUT/DATA_GUIDE.pdf"           # reading the recorded data (docs/data-guide.md)
 for f in "$HERE"/scripts/bundle/*; do
   case "$f" in
     *.bat|*.txt) sed 's/$/\r/' "$f" > "$OUT/$(basename "$f")" ;;   # Windows line endings

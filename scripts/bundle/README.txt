@@ -4,6 +4,7 @@ Built: @BUILT@   BumpemServer @SERVER@   BumpemUI @UI@
 
 How to run a session (switch on, test pulls, a study, switch off, what to do when something goes wrong):
 OPERATOR_GUIDE.pdf in this folder.
+What is in the recorded files and how to analyse them: DATA_GUIDE.pdf in this folder.
 
 1. Copy this whole folder to the PC, e.g. C:\Users\<you>\BumpemLab
    (install it where it will stay: the venv cannot be moved afterwards).

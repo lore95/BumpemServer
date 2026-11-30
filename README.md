@@ -7,6 +7,7 @@ Software for the IBMS Bump'em: four cable towers (A left, B front, C right, D ba
 | You want to | Read |
 |---|---|
 | **Run a session on the lab PC** (test pulls, a study) | `docs/operator-guide.md` (PDF: `docs/operator-guide.pdf`, also `OPERATOR_GUIDE.pdf` in every lab bundle) |
+| **Analyse the recorded data** (files, columns, clocks, pulls) | `docs/data-guide.md` (PDF: `docs/data-guide.pdf`, also `DATA_GUIDE.pdf` in every lab bundle) |
 | Know what still has to be done, with instructions | `docs/TODO.md` (PDF: `docs/todo.pdf`) |
 | Understand or rebuild the hardware | `docs/handbook/` (LaTeX → `bumpem-handbook.pdf`), `hardware/*/README.md`, `escon/README.md` |
 | Know the force limits right now | `docs/tower-limits.md` |

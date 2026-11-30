@@ -85,6 +85,8 @@ The page shows one step at a time on the left (vertical tabs, ✓ done when fini
 | The board settings written at every Connect | `BumpemLab\BumpemServer\settings.json` |
 | Old code after an update (rollback) | `BumpemLab\backup\<date_time>\` |
 
+What is in the files and how to analyse them: `DATA_GUIDE.pdf` (`docs/data-guide.md`).
+
 ## 7 · When something goes wrong
 
 | What you see | Do |
