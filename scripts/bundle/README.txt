@@ -2,6 +2,9 @@ Bump'em lab bundle (offline install for Windows 10 x64)
 =======================================================
 Built: @BUILT@   BumpemServer @SERVER@   BumpemUI @UI@
 
+How to run a session (switch on, test pulls, a study, switch off, what to do when something goes wrong):
+OPERATOR_GUIDE.pdf in this folder.
+
 1. Copy this whole folder to the PC, e.g. C:\Users\<you>\BumpemLab
    (install it where it will stay: the venv cannot be moved afterwards).
 2. Install ONE of the two (both: for this user only, no admin, no internet; both end with "All packages OK"):

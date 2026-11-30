@@ -79,3 +79,4 @@ In git: code, tests, scripts, `.md` docs, ESCON `.edc` files, the cabling PNG. *
 | `docs/tower-limits.md` / `.pdf` | Force limits per tower for studies until the steel shafts are in (2026-11-20 tests, 20 A range) |
 | `scripts/make_replay.py` | Cut a stretch of a `vicon_*.csv` into `replays/<name>.csv` for `--vicon replay:<name>` (D54; replays are local, gitignored) |
 | `../Sessions/` (lab PC: `BumpemLab\Sessions`) | session zips, one per participant session (D64); not in git |
+| `docs/operator-guide.md` → `docs/operator-guide.pdf` | running a session on the lab PC, step by step (also `OPERATOR_GUIDE.pdf` in every lab bundle) |
