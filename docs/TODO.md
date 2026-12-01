@@ -45,12 +45,13 @@ Studies with a person ran on 2026-11-19 **without the e-stop**. Do this section 
   1. Power off. Replace the 14 AWG wire with **1.5 mm² fine-stranded** wire with **insulated ferrules** on both ends.
   2. Pull on each end gently: nothing moves in the terminal.
   3. Done when: fitted; tell Claude (status).
-- [ ] 🔴 **Supply touch covers** (D59): print, then fit one set · `parts` `lab` `supervisor`
+- [ ] 🔴 **Supply touch covers** (D59): first set printed and fits (user, 2026-12-01); print 3 more sets · `parts` `lab` `supervisor`
+  0. **Next:** ask the print coordinator for 3 more sets from the same zip (no changes needed).
   1. The print coordinator has `hardware/enclosures/out/bumpem_psu_covers.zip` (3 parts, README inside). Ask the technician whether printed PETG / ASA is fine next to 230 V, or flame-retardant filament.
   2. Buy 12 × M6 × 16 button-head screws and 12 slot-10 **drop-in** T-nuts per tower.
   3. First set: power strip unplugged. Slide the 48 V halves on (half 1's lip into half 2), screw each to the two side faces; then the 24 V cover.
   4. Check: cables pass the 50 × 30 mm openings without pulling; the 24 V cover clears the IAA100; no gap a finger fits in.
-  5. Tell Claude what does not fit (changes before the other three sets). Then print and fit 3 more sets.
+  5. ~~Tell Claude what does not fit~~: fits as printed (2026-12-01). Print and fit 3 more sets.
   6. Done when: all four towers covered.
 
 ## 2 · Next lab visit
