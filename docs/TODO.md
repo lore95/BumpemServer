@@ -55,6 +55,13 @@ Studies with a person ran on 2026-11-19 **without the e-stop**. Do this section 
   6. Done when: all four towers covered.
 
 ## 2 · Next lab visit
+- [ ] 🟠 **Plate delay test** (D65): how long from sending a pull to it arriving · `lab`
+  1. Treadmill stopped and off. Nexus live, plates zeroed in Nexus, Vicon connected (red line gone).
+  2. A 10–20 kg weight on one plate, near the middle. Tie one tower's rope to it (the rope must slope down to the weight: the pull then lifts it a little). Nobody on the treadmill or in the rope line.
+  3. Home → **Delay test**: only that tower ticked, Forces `20`, Rounds `10`, the rest as it is. Tick the safety line, **Arm**, **Run test**.
+  4. Watch the weight: it must not slide or tip. If it does, a heavier weight.
+  5. Double-click `collect_for_claude.bat`, bring the `ForClaude_<date_time>.zip` (or upload it to Claude).
+  6. Done when: Claude has the zip. Repeat for the other towers if the first looks good.
 - [ ] 🟠 **Install the next update** (all of "Done on the Mac" above) · `Claude` `lab`
   1. Claude builds it on the Mac (`scripts/build_bundle.sh --update`) → `bumpemInstallation/BumpemUpdate_<date>.zip`; copy it to the USB stick.
   2. Lab PC: close the server window, unzip, double-click `update.bat`, answer Y. It also creates `BumpemLab\Sessions` and moves the old session zips there.
