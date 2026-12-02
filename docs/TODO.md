@@ -55,6 +55,12 @@ Studies with a person ran on 2026-11-19 **without the e-stop**. Do this section 
   6. Done when: all four towers covered.
 
 ## 2 · Next lab visit
+- [ ] 🟠 **Delay vs ramp: 3 plate delay tests on tower A** (for the automatic delay compensation) · `lab`
+  1. Same setup as 2026-12-02 15:23: 12 kg weight on one plate only, rope from A sloping down ~30–45°, rope at ~4 N after Arm, Vicon connected the whole time.
+  2. Delay test: only A, Forces `30`, Rounds `10`, Pull duration `400`. Run it three times with **Ramp `20`**, **`50`**, **`150`** ms.
+  3. Upload the three sets of `force_` / `events_` / `vicon_` CSVs (to `tests/`).
+  4. Decide which moment the gait phase means: force **start** (lab definition, baseline + 2 N), **half** force or **full** force.
+  5. Done when: Claude has the three runs and the decision; then Claude builds the compensation (fixed delay + ramp part per block).
 - [ ] 🟠 **Plate delay test** (D65): how long from sending a pull to it arriving · `lab`
   1. Treadmill stopped and off. Nexus live, plates zeroed in Nexus, Vicon connected (red line gone).
   2. A 10–20 kg weight on one plate, near the middle. Tie one tower's rope to it (the rope must slope down to the weight: the pull then lifts it a little). Nobody on the treadmill or in the rope line.
