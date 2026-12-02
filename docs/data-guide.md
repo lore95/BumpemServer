@@ -73,7 +73,7 @@ Towers: **A left, B front, C right, D back** of the participant.
 | `STUDY` | study loaded, block started / stopped / done, gait pattern | `load` (participant), `start` (block number, label, speed), `stop` (why), `done` |
 | `FS` | a **touch-down** counted in a running block | `side` (`left` / `right`), `step` (count since the block started, after the warm-up) |
 | `FO` | a **foot-off** in a running block | `side` |
-| `PERT` | a study pull decided | `pulse_id`, `block`, `index` (1st, 2nd … pull of the block), `side` and `step` that triggered it, `angle_deg`, `amplitude_n`, ramps (`phase1_ms`, `dur_ms`, `phase2_ms`), `td_pc` (the touch-down sample on the PC clock), `phase_ms`, `age_ms`, `latency_ms`, `delay_ms` |
+| `PERT` | a study pull decided | `pulse_id`, `block`, `index` (1st, 2nd … pull of the block), `side` and `step` that triggered it, `angle_deg`, `amplitude_n`, ramps (`phase1_ms`, `dur_ms`, `phase2_ms`), `td_pc` (the touch-down sample on the PC clock), `phase_ms`, `age_ms`, the timing compensation (`vicon_ms` + `fixed_ms` + `ramp_ms` = `comp_ms`), `delay_ms` (how long the board waited) |
 | `CMD` | a pull sent to the board (study or test) | `pulse_id`, `amps` = force per tower in N (e.g. `{"C": 106.07, "D": 106.07}`), `sent_pc`, the same angle / amplitude / ramps |
 | `PSTART` | the board **starts** the pull (after `delay_ms`) | `pulse_id` |
 | `PEND` | the pull is over | `pulse_id` |
@@ -107,7 +107,7 @@ All rows of one pull share its **`pulse_id`**. For a study pull:
 5. Force file: `target_*` ramps up over `phase1_ms`, holds, ramps down over `phase2_ms`; `measured_*` follows with a delay.
 6. `PEND` row: done; rest tension again.
 
-**Intended start** = `td_pc` + `phase_ms` (on the PC clock). **Actual start** = when `measured_*` rises above its rest level (the delay report uses: baseline + max(2 SD, 2 N) for 3 samples). The difference is in `delay_<stem>.txt` as `timing_error_ms`, per pull, with its recommended System delay.
+**Perturbation start** (lab definition, 2026-12-02): the rope force first exceeds its rest level by 2 N. **Intended start** = real touch-down + phase = `td_pc` − Vicon latency + `phase_ms` (on the PC clock). **Actual start** = when `measured_*` rises 2 N above its rest level (the delay report uses: baseline + max(2 SD, 2 N) for 3 samples). The server aims the pull at the intended start (`comp_ms`). The difference is in `delay_<stem>.txt` as `timing_error_ms`, per pull, with the recommended Fixed delay. The rope sensor samples every 10 ms, so single pulls scatter about ±5 ms.
 
 **Force reached:** compare `measured_*` with `target_*` during the hold. The delay report gives the `ratio` (measured / asked) per pull. Until the steel shafts are fitted, pulls above the tower limits (`docs/tower-limits.md`) may fall short because a drum slips.
 

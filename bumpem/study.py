@@ -15,11 +15,16 @@ from typing import Any, Callable, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from . import geometry
 from .gait import FO, TD, RunningDetector, WalkingDetector, fit_thresholds, running_contacts
 
 G = 9.81
 MIN_STRIDES = 5          # per side, for a gait pattern
 SIDES = ("left", "right")
+# Delay compensation (D66): the perturbation starts when the rope force exceeds its baseline by START_N; FIXED_MS = server
+# sends → rope force starts, without the ramp (tower A, 12 kg weight on a plate, ramps 20 / 50 / 150 ms, 2026-12-02)
+START_N, FIXED_MS = 2.0, 16.0
+
 # plausible gait pattern per mode (D50): stride s, contact s; outside → message (wrong mode, plates, or not steady)
 MODE_LIMITS = {"walking": {"stride": (0.7, 1.8), "contact": (0.35, 1.5)},
                "running": {"stride": (0.45, 1.0), "contact": (0.08, 0.4)}}
@@ -106,11 +111,11 @@ class Study:
     def __init__(self, protocol: Protocol, plates: list[str], send: Callable[[dict], int],
                  publish: Callable[[dict], None], log: Callable[[str, dict], None], rng: random.Random | None = None,
                  to_pc: Callable[[float], float | None] | None = None, now: Callable[[], float] | None = None,
-                 report: Callable[[str, str], None] | None = None):
+                 report: Callable[[str, str], None] | None = None, vicon_ms: Callable[[], float | None] | None = None):
         """to_pc / now: plate clock → station-PC clock and the PC clock now (clocksync, D49): the touch-down's age is
-        then measured on the PC clock; without them, from the frame it arrived in."""
+        then measured on the PC clock; without them, from the frame it arrived in. vicon_ms: Vicon's latency now (D66)."""
         self.p, self._send, self._publish, self._log = protocol, send, publish, log
-        self._to_pc, self._now = to_pc, now
+        self._to_pc, self._now, self._vicon_ms = to_pc, now, vicon_ms or (lambda: None)
         self._report = report or (lambda level, msg: None)   # (level, message) → the server's error log (D51)
         self.plates = protocol.plates or default_plates(plates)
         if set(self.plates) != set(SIDES) or any(p not in plates for p in self.plates.values()):
@@ -126,7 +131,7 @@ class Study:
         self._rec: dict[str, tuple[list[float], list[float]]] | None = None   # gait pattern: (t, Fz) per side
         self._gait_until, self._gait_prev, self._gait_speed, self._gait_t0 = 0.0, "loaded", 0.0, 0.0
         self._t = 0.0                              # latest plate time (Vicon frame clock)
-        self.latency_ms = 0.0                      # plates → board → rope, subtracted from the delay
+        self.fixed_ms = FIXED_MS                   # send → rope force starts, without the ramp (D66)
         self._walk = WalkingDetector(protocol.subject.mass_kg)   # 100 / 25 N until a gait pattern sets the plate's own (D60)
         self._run = RunningDetector.for_mass(protocol.subject.mass_kg) if protocol.subject.mode == "running" else None
         for k, b in enumerate(protocol.blocks, 1):
@@ -165,7 +170,7 @@ class Study:
             return {"state": self.state, "message": self.message, "subject_id": self.p.subject.subject_id,
                     "block": self.block_i + 1, "blocks": len(self.p.blocks), "label": b.label, "speed_ms": b.speed_ms,
                     "amplitude_n": self.amplitude_n(), "done": self.done, "total": b.n_perturbations, "steps": self.steps,
-                    "next_in_steps": nxt, "ends_in_s": ends, "latency_ms": self.latency_ms, "gait": gait, "plates": self.plates,
+                    "next_in_steps": nxt, "ends_in_s": ends, "fixed_ms": self.fixed_ms, "gait": gait, "plates": self.plates,
                     **self._next()}
 
     def _next(self) -> dict[str, Any]:
@@ -248,11 +253,20 @@ class Study:
                 f"the block is {b.duration_s:g} s: at most {k} fit. Make the block longer or use fewer perturbations "
                 "in BumpemSetUp")
 
-    def start(self, latency_ms: float = 0.0, use_anyway: bool = False) -> None:
+    def compensation(self, angle_deg: float) -> dict[str, float]:
+        """Real touch-down → rope force START_N above baseline, minus the phase (D66): Vicon latency + fixed + ramp part."""
+        b, amp = self.block, self.amplitude_n()
+        top = max(geometry.split(angle_deg, amp).values()) if amp > 0 else 0.0
+        ramp = b.phase1_ms * min(1.0, START_N / top) if top > 0 else 0.0
+        vic = self._vicon_ms() or 0.0
+        return {"vicon_ms": round(vic, 1), "fixed_ms": self.fixed_ms, "ramp_ms": round(ramp, 1),
+                "comp_ms": round(vic + self.fixed_ms + ramp, 1)}
+
+    def start(self, fixed_ms: float = FIXED_MS, use_anyway: bool = False) -> None:
         with self._lock:
             i = self.check_start(use_anyway)
             override = self.gait.get("implausible") or None
-            self.latency_ms = latency_ms
+            self.fixed_ms = fixed_ms
             resume = self.state == "stopped" and i == self.block_i and self.seq
             if not resume:
                 b = self.p.blocks[i]
@@ -268,7 +282,7 @@ class Study:
             self.since, self.t_start, self.state, self.message = 0, self._t, "running", None
             self._new_target()
             self._log("STUDY", {"start": self.block_i + 1, "resume": bool(resume), "label": self.block.label,
-                                "amplitude_n": self.amplitude_n(), "latency_ms": latency_ms, "pattern": self.block.pattern,
+                                "amplitude_n": self.amplitude_n(), "fixed_ms": fixed_ms, "pattern": self.block.pattern,
                                 "sequence": self.seq[self.done:], "gaps": self.gaps[self.done:] if self.gaps else None,
                                 "gait_override": override})
             if override:
@@ -366,7 +380,8 @@ class Study:
             phase = b.gait_phase_pct / 100 * (g["stance_ms"] if b.gait_phase_of == "stance" else g["stride_ms"])
             pc = self._to_pc(t) if self._to_pc else None
             age = (self._now() - pc) * 1000 if pc is not None and self._now else (t_end - t) * 1000
-            delay, nxt = phase - age - self.latency_ms, 0
+            comp = self.compensation(self.seq[self.done])
+            delay, nxt = phase - age - comp["comp_ms"], 0
             while delay < 0:                       # too late for this contact: same phase of the side's next one (SLAP)
                 delay, nxt = delay + g["stride_ms"], nxt + 1
             pert = {"angle_deg": self.seq[self.done], "amplitude_n": self.amplitude_n(), "phase1_ms": b.phase1_ms,
@@ -382,7 +397,7 @@ class Study:
             self.done += 1
             self._log("PERT", {"pulse_id": pid, "block": self.block_i + 1, "index": self.done, "side": side,
                                "step": self.steps, "next_contact": nxt, "td_pc": None if pc is None else round(pc, 4),
-                               "phase_ms": round(phase, 1), "age_ms": round(age, 1), "latency_ms": self.latency_ms, **pert})
+                               "phase_ms": round(phase, 1), "age_ms": round(age, 1), **comp, **pert})
             self.since = 0
             self._new_target()
             if self.done >= b.n_perturbations:

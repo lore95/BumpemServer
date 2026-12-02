@@ -134,7 +134,7 @@ def _measure(p: dict, fr: list[dict], t: list[int]) -> dict[str, Any]:
 
 def analyze(events: Path, force: Path, vicon: Path | None = None) -> dict[str, Any]:
     ev, fr, t, vlat, plates = _load(Path(events), Path(force), Path(vicon) if vicon else None)
-    rows, errors, used_latency = [], [], None
+    rows, errors, used_latency, fixed = [], [], None, True
     for pid, p in sorted(_pulses(ev).items()):
         r: dict[str, Any] = {"pulse_id": pid, "delay_ms": p.get("delay_ms")}
         if "start_ms" not in p:                   # STOP / Release before it began, or the recording ended first
@@ -154,14 +154,16 @@ def analyze(events: Path, force: Path, vicon: Path | None = None) -> dict[str, A
             intended = d["td_pc"] - (vlat or 0) / 1000 + d["phase_ms"] / 1000
             r["timing_error_ms"] = round((r["onset_pc"] - intended) * 1000, 1)
             errors.append(r["timing_error_ms"])
-            used_latency = d.get("latency_ms") or 0
+            fixed = "fixed_ms" in d                # D66: the compensation's fixed part; before: the whole System delay
+            used_latency = d["fixed_ms"] if fixed else (d.get("latency_ms") or 0)
         r.pop("onset_pc", None)
         rows.append(r)
     rec = round(used_latency + statistics.median(errors), 1) if errors else None
-    return {"pulses": rows, "vicon_latency_ms": vlat, "recommended_latency_ms": rec, "text": _text(rows, vlat, rec, events)}
+    key = "recommended_fixed_ms" if fixed else "recommended_latency_ms"
+    return {"pulses": rows, "vicon_latency_ms": vlat, key: rec, "text": _text(rows, vlat, rec, events, fixed)}
 
 
-def _text(rows: list[dict], vlat: float | None, rec: float | None, events: Path) -> str:
+def _text(rows: list[dict], vlat: float | None, rec: float | None, events: Path, fixed: bool = True) -> str:
     def col(k):
         v = [r[k] for r in rows if r.get(k) is not None]
         return f"median {statistics.median(v):.1f}, min {min(v):.1f}, max {max(v):.1f} (n {len(v)})" if v else "–"
@@ -183,11 +185,14 @@ def _text(rows: list[dict], vlat: float | None, rec: float | None, events: Path)
     if plate:
         out += [f"plate (server sends → the weight on the plate moves):       {col('plate_ms')} ms",
                 f"rope sensor start → plate start:                            {col('rope_plate_ms')} ms (rope start known to 10 ms)"]
-    if rec is not None:
+    if rec is not None and fixed:
+        out += [f"study timing error (rope force start − intended):          {col('timing_error_ms')} ms (positive = late)",
+                f"→ recommended Fixed delay: {rec:.0f} ms (enter it next to Start on BumpemActivation; the Vicon latency "
+                "and the ramp are added by the server, D66)"]
+    elif rec is not None:
         out += [f"study timing error (rope force start − intended):          {col('timing_error_ms')} ms",
-                f"→ recommended System delay: {rec:.0f} ms (enter it next to Start on BumpemActivation; "
-                "positive = pulls come late)"]
+                f"→ recommended System delay: {rec:.0f} ms (recording from before D66)"]
     else:
-        out.append("No study pulls with touch-down times: run a block on BumpemActivation to get the System delay.")
+        out.append("No study pulls with touch-down times: run a block on BumpemActivation to check the Fixed delay.")
     out += ["", "Times on the board clock (10 ms per sample) and the station-PC clock (pc_s). Bring this file to Claude."]
     return "\n".join(out) + "\n"

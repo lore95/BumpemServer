@@ -97,10 +97,11 @@ def test_gait_pattern_then_random_block():
     r.st.start()
     r.run(12)
     assert len(r.sent) == 3 and r.st.state == "finished"
-    for k, p in enumerate(r.sent):
+    perts = [d for k, d in r.rows if k == "PERT"]
+    for p, pert in zip(r.sent, perts):
         assert p["amplitude_n"] == pytest.approx(78.48) and p["angle_deg"] == 90
         assert (p["t"] % STRIDE) == pytest.approx(TD_S + 0.02, abs=0.002)   # left touch-down, confirmed 20 ms later
-        assert (p["t"] % STRIDE) * 1000 + p["delay_ms"] == pytest.approx((TD_S + 0.25 * STANCE_RUN) * 1000, abs=2)
+        assert (p["t"] % STRIDE) * 1000 + p["delay_ms"] + pert["comp_ms"] == pytest.approx((TD_S + 0.25 * STANCE_RUN) * 1000, abs=2)   # D66
     steps = [d["step"] for k, d in r.rows if k == "PERT"]
     assert steps[1] - steps[0] in (4, 5) and steps[2] - steps[1] in (4, 5)   # 4 steps due, then the next left strike
 
@@ -204,9 +205,9 @@ def test_server_study_with_simulated_board_and_plates(tmp_path):
         if c.get(f"{api}/log").json()["recording"]:
             done = c.post(f"{api}/log/stop").json()
             rep = c.get(f"{api}/log/delay").json()                            # D51: the study pulls, measured
-            assert [p["pulse_id"] for p in rep["pulses"]] and rep["recommended_latency_ms"] is not None
+            assert [p["pulse_id"] for p in rep["pulses"]] and rep["recommended_fixed_ms"] is not None
             assert all(p.get("timing_error_ms") is not None and p.get("command_ms") is not None for p in rep["pulses"]), rep["text"]
-            assert Path(rep["file"]).is_file() and "recommended System delay" in rep["text"]
+            assert Path(rep["file"]).is_file() and "recommended Fixed delay" in rep["text"]
 
         c.post(f"{api}/log/start", json={"label": "after"})                  # D53: refused while recording
         assert c.post(f"{api}/study/export").status_code == 409
@@ -270,13 +271,13 @@ def test_thresholds_from_swing_noise():
 def test_phase_of_cycle_and_next_contact():
     r = Run(protocol(block(gait_phase_of="cycle", n_perturbations=1)))
     r.ready(); r.st.start(); r.run(4)
-    p = r.sent[0]                                                    # pull at touch-down + 25 % of the stride
-    assert (p["t"] % STRIDE) * 1000 + p["delay_ms"] == pytest.approx((TD_S + 0.25 * STRIDE) * 1000, abs=2)
-    r = Run(protocol(block(gait_phase_pct=60, n_perturbations=1)))   # 60 % stance ≈ 140 ms, latency 200 ms: next contact
-    r.ready(); r.st.start(latency_ms=200); r.run(4)
+    p, pert = r.sent[0], [d for k, d in r.rows if k == "PERT"][0]   # rope force start at touch-down + 25 % of the stride
+    assert (p["t"] % STRIDE) * 1000 + p["delay_ms"] + pert["comp_ms"] == pytest.approx((TD_S + 0.25 * STRIDE) * 1000, abs=2)
+    r = Run(protocol(block(gait_phase_pct=60, n_perturbations=1)))   # 60 % stance ≈ 140 ms, fixed 200 ms: next contact
+    r.ready(); r.st.start(fixed_ms=200); r.run(4)
     pert = [d for k, d in r.rows if k == "PERT"][0]
-    assert pert["next_contact"] == 1 and pert["age_ms"] == pytest.approx(20, abs=1.5)
-    assert pert["delay_ms"] == pytest.approx(0.6 * STANCE_RUN * 1000 - pert["age_ms"] - 200 + STRIDE * 1000, abs=3)
+    assert pert["next_contact"] == 1 and pert["age_ms"] == pytest.approx(20, abs=1.5) and pert["fixed_ms"] == 200
+    assert pert["delay_ms"] == pytest.approx(0.6 * STANCE_RUN * 1000 - pert["age_ms"] - pert["comp_ms"] + STRIDE * 1000, abs=3)
     assert any(k == "FO" for k, _ in r.rows)
 
 
@@ -536,9 +537,9 @@ def test_patterns_api_and_pattern_study(tmp_path):
         if c.get(f"{api}/log").json()["recording"]:
             done = c.post(f"{api}/log/stop").json()
             rep = c.get(f"{api}/log/delay").json()                            # D51: the study pulls, measured
-            assert [p["pulse_id"] for p in rep["pulses"]] and rep["recommended_latency_ms"] is not None
+            assert [p["pulse_id"] for p in rep["pulses"]] and rep["recommended_fixed_ms"] is not None
             assert all(p.get("timing_error_ms") is not None and p.get("command_ms") is not None for p in rep["pulses"]), rep["text"]
-            assert Path(rep["file"]).is_file() and "recommended System delay" in rep["text"]
+            assert Path(rep["file"]).is_file() and "recommended Fixed delay" in rep["text"]
 
 
 def test_error_log(tmp_path):
@@ -584,9 +585,23 @@ def test_delay_report_perturbations(tmp_path):
         assert c.get(f"{api}/log/delay").status_code == 409                    # still recording
         c.post(f"{api}/log/stop")
         rep = c.get(f"{api}/log/delay").json()
-        assert len(rep["pulses"]) == 2 and rep["recommended_latency_ms"] is None
+        assert len(rep["pulses"]) == 2 and rep["recommended_fixed_ms"] is None
         for p in rep["pulses"]:
             assert p["module"] in ("A", "C") and p["command_ms"] is not None and -5 < p["command_ms"] < 60
             assert p["rise_ms"] is not None and p["ratio"] is not None
         assert "No study pulls" in c.get(f"{api}/log/delay?format=text").text
         c.post(f"{api}/estop")
+
+
+def test_delay_compensation():
+    """D66: Vicon latency + fixed delay + the ramp up to 2 N on the strongest tower of that pull."""
+    from bumpem.study import FIXED_MS
+    st = Study(protocol(block()), ["Left", "Right"], lambda p: 1, lambda m: None, lambda k, d: None, vicon_ms=lambda: 4.4)
+    amp = st.amplitude_n()                                           # 10 % of 80 kg = 78.5 N
+    c = st.compensation(0)                                           # straight front: B alone
+    assert c["vicon_ms"] == 4.4 and c["fixed_ms"] == FIXED_MS and c["ramp_ms"] == pytest.approx(50 * 2 / amp, abs=0.05)
+    assert c["comp_ms"] == pytest.approx(4.4 + FIXED_MS + 50 * 2 / amp, abs=0.1)
+    assert st.compensation(45)["ramp_ms"] == pytest.approx(50 * 2 / (amp * math.cos(math.radians(45))), abs=0.1)   # two towers
+    st = Study(protocol(block(intensity_pct_bw=0.2)), ["Left", "Right"], lambda p: 1, lambda m: None, lambda k, d: None)
+    c = st.compensation(0)                                           # 1.6 N: 2 N never reached, the whole ramp counts
+    assert (c["vicon_ms"], c["ramp_ms"], c["comp_ms"]) == (0.0, 50.0, FIXED_MS + 50)

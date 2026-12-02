@@ -55,7 +55,7 @@ Studies with a person ran on 2026-11-19 **without the e-stop**. Do this section 
   6. Done when: all four towers covered.
 
 ## 2 · Next lab visit
-- [ ] 🟠 **Delay vs ramp: 3 plate delay tests on tower A** (for the automatic delay compensation) · `lab`
+- [x] **Delay vs ramp: 3 plate delay tests on tower A** (done 2026-12-02: 16 ms + ramp; reference = force start 2 N; compensation built, D66) · `lab`
   1. Same setup as 2026-12-02 15:23: 12 kg weight on one plate only, rope from A sloping down ~30–45°, rope at ~4 N after Arm, Vicon connected the whole time.
   2. Delay test: only A, Forces `30`, Rounds `10`, Pull duration `400`. Run it three times with **Ramp `20`**, **`50`**, **`150`** ms.
   3. Upload the three sets of `force_` / `events_` / `vicon_` CSVs (to `tests/`).
@@ -112,10 +112,10 @@ Studies with a person ran on 2026-11-19 **without the e-stop**. Do this section 
   1. With the new settings: Arm with the baseline, Record 60 s of walking with no pulls.
   2. Send the force CSV; Claude checks the rest tension and B's slack.
   3. Done when: rest within ±2 N of the baseline, no slack.
-- [ ] 🟢 **System delay** · `lab`
-  1. At Start enter **25 ms** for walking (pulls were 20–25 ms late with 0).
-  2. After the next block: open the delay report (Finish step / the recording's link) and use its recommended value next time.
-  3. Done when: the report's timing error is within ±10 ms.
+- [ ] 🟢 **Fixed delay with a person** (D66) · `lab`
+  1. At Start leave **Fixed delay 16 ms** (measured with a 12 kg weight; the server adds the Vicon latency and the ramp).
+  2. After the first block: open the delay report (Finish step / the recording's link), type its **recommended Fixed delay** next to Start for the next block.
+  3. Done when: the report's timing error is within ±10 ms (the rope sensor's 10 ms samples limit it to about ±5 ms per pull).
 - [ ] 🟢 **Amplifier range per tower** (the IAA100 output must stay ≤ 3.3 V, the Teensy's input) · `lab`
   1. Multimeter on one IAA100's output; pull that rope hard by hand (or a 75 N test pull on the anchor).
   2. Done when: ≤ 3.3 V on all four; note the values.
