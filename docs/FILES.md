@@ -80,4 +80,5 @@ In git: code, tests, scripts, `.md` docs, ESCON `.edc` files, the cabling PNG. *
 | `scripts/make_replay.py` | Cut a stretch of a `vicon_*.csv` into `replays/<name>.csv` for `--vicon replay:<name>` (D54; replays are local, gitignored) |
 | `../Sessions/` (lab PC: `BumpemLab\Sessions`) | session zips, one per participant session (D64); not in git |
 | `docs/operator-guide.md` → `docs/operator-guide.pdf` | running a session on the lab PC, step by step (also `OPERATOR_GUIDE.pdf` in every lab bundle) |
+| `docs/methods-guide.md` → `docs/methods-guide.pdf` | how the data is produced, for a paper's methods: hardware, control law, perturbation definition, sensors, clocks, gait detection, delay compensation, processing, choices with their D-numbers, limitations |
 | `docs/data-guide.md` → `docs/data-guide.pdf` | reading the recorded data: session zip, columns, PC clock, one pull from step to rope, Python example (also `DATA_GUIDE.pdf` in every lab bundle) |
