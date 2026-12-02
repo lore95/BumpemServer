@@ -60,3 +60,27 @@ def test_no_weight_no_plate(tmp_path):
 def test_person_walking_is_not_a_weight(tmp_path):
     rep = delays.analyze(*write(tmp_path, walking=True))
     assert "plate_ms" not in rep["pulses"][0]
+
+
+def _rope(level=4.0, amp=30.0, ramp=50.0, delay=12.0, noise=1.0, seed=1):
+    """Board samples every 10 ms: rest `level` ± noise, then a ramp starting `delay` ms after the board start (t = 0)."""
+    import random
+    rnd = random.Random(seed)
+    out = []
+    for ti in range(-200, 400, 10):
+        f = level + (0 if ti < delay else min(amp, amp * (ti - delay) / ramp))
+        out.append((ti, f + rnd.uniform(-noise, noise), 0.0, 100 + ti / 1000))
+    return [a for a in out if a[0] >= 0], level
+
+
+def test_start_traced_back_on_a_fast_ramp():
+    """D67: the 2 N moment between two samples, from the clear rise; truth = delay + ramp × 2 / amp."""
+    after, level = _rope(ramp=50, delay=12)
+    t0, pc, how = delays._start(after, level, 30, 50)
+    assert how == "rise" and abs(t0 - (12 + 50 * 2 / 30)) < 2.5 and abs(pc - (100 + t0 / 1000)) < 1e-6
+
+
+def test_start_slow_ramp_uses_the_crossing():
+    after, level = _rope(ramp=150, delay=12)
+    t0, _, how = delays._start(after, level, 30, 150)
+    assert how == "crossing" and t0 % 10 == 0 and 20 <= t0 <= 40
