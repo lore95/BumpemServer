@@ -63,7 +63,7 @@ Studies with a person ran on 2026-11-19 **without the e-stop**. Do this section 
   5. Double-click `collect_for_claude.bat`, bring the `ForClaude_<date_time>.zip` (or upload it to Claude).
   6. Done when: Claude has the zip. Repeat for the other towers if the first looks good.
 - [ ] 🟠 **Install the next update** (all of "Done on the Mac" above) · `Claude` `lab`
-  1. ~~Claude builds it~~ built 2026-12-02: `bumpemInstallation/BumpemUpdate_2026-12-02_1453.zip` (server e826e63, UI 3828764; plate delay test with live plate plot, data guide, refuse-Start, control check, empty-plate check, Sessions folder, flow pages). Copy it to the USB stick.
+  1. ~~Claude builds it~~ built 2026-12-02: `bumpemInstallation/BumpemUpdate_2026-12-02_1501.zip` (server 2e89f64, UI ac97307; CSV downloads on the delay report, plate delay test with live plate plot, data guide, refuse-Start, control check, empty-plate check, Sessions folder, flow pages). Copy it to the USB stick.
   2. Lab PC: close the server window, unzip, double-click `update.bat`, answer Y. It also creates `BumpemLab\Sessions` and moves the old session zips there.
   3. Double-click `start_server.bat`; in the browser Ctrl + Shift + R.
   4. Done when: no red line on the page about the board's control values (kff / `i_full`), and Test step 2 shows ✓.
